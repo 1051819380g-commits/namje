@@ -1,6 +1,6 @@
 {
   "name": "남제학원 실 배치도",
-  "short_name": "남제 배치도",
+  "short_name": "배치도",
   "description": "남제학원 실 배치도 — 실 정보·보수요청·사용일정",
   "start_url": "./",
   "scope": "./",
