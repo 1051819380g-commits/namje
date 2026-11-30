@@ -2506,7 +2506,8 @@ const CC_PROG = ['WISENET', 'S-1', 'S-1 II'];   // 사용 프로그램(사용자
 const ccProg = () => [0, 1, 2].map(k => { const v = (state.cctvP || [])[k]; return v && !/^프로그램 \d$/.test(v) ? v : CC_PROG[k]; });
 // 건물 밖(어느 실 안에도 없는 자리)에 둔 CCTV: 전체 배치에서는 그 층 높이의 벽에 달린 카메라가 땅을 내려다보는 모습으로 그린다(사용자 요청 2026-11-30)
 const ccInPoly = (x, y, q) => { let o = false; for (let i = 0, j = q.length - 1; i < q.length; j = i++) { const [xi, yi] = q[i], [xj, yj] = q[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) o = !o; } return o; };
-const ccOutside = c => { const f = state.floors.find(f => f.bld === c.b && f.name === c.f); return !f || !roomsOf(f).some(r => (r.parts || [r.pts]).some(q => ccInPoly(c.x, c.y, q))); };
+const ccOutside = c => { if (/^지하/.test(c.f)) return false;   // 지하층 CCTV는 실 밖에 두어도 건물 밖으로 치지 않는다(사용자 요청 2026-11-30)
+  const f = state.floors.find(f => f.bld === c.b && f.name === c.f); return !f || !roomsOf(f).some(r => (r.parts || [r.pts]).some(q => ccInPoly(c.x, c.y, q))); };
 const ccHull = P => { const p = [...P].sort((a, b) => a[0] - b[0] || a[1] - b[1]), x = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], up = [];
   for (const q of p) { while (lo.length > 1 && x(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
   for (const q of p.reverse()) { while (up.length > 1 && x(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); } return lo.slice(0, -1).concat(up.slice(0, -1)); };
