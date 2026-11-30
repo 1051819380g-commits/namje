@@ -129,7 +129,7 @@
   /* 보기 전용(함께 쓰기 암호 없음): 순수 배치도만 — 통계·보수요청·면적표·물품·이력과 고치는 단추를 숨긴다 */
   body.ro :is(#stats, main ~ section, #setMenu, #reqJump, #scJump, #wkJump, #vWork, #vSch, #vCctv, #ccDlg, #csvBtn, #saveBtn, #itemBtn, #loadBtn, #itemClear, #editLbl, #locOk, [data-acadd], [data-acdel], [data-itadd], [data-itdel], [data-reqadd], [data-reqdone], [data-reqdel], [data-rq], #log [data-del]) { display:none !important; }
   /* 교원(보수요청만): 고치는 단추·행정실용 화면을 숨긴다. 실 정보 창에는 이름·면적·보수요청만 */
-  body.tch :is(#stats, main ~ section, #setMenu, #wkJump, #vWork, #vCctv, #ccDlg, #wkMulti, #editLbl, #locOk, [data-reqdone], [data-reqmemo], [data-rq], [data-rm], .mx, [data-acadd], [data-acdel], #panel .wk-head, #panel .wk-item, #panel .wk-note, #panel .acs) { display:none !important; }
+  body.tch :is(#stats, main ~ section, #setMenu, #wkJump, #vAc, #vWork, #vCctv, #ccDlg, #wkMulti, #editLbl, #locOk, [data-reqdone], [data-reqmemo], [data-rq], [data-rm], .mx, [data-acadd], [data-acdel], #panel .wk-head, #panel .wk-item, #panel .wk-note, #panel .acs) { display:none !important; }
   body.tch #panel .f > :not([for=i-memo]):not(#i-memo) { display:none !important; }   /* 교원: 입력 칸은 메모만 */
   body.ro #panel :is(input, select, textarea):disabled { opacity:1; color:var(--ink); background:var(--sheet); -webkit-text-fill-color:var(--ink); }
   body.ro #panel :disabled::placeholder { -webkit-text-fill-color:transparent; color:transparent; }
@@ -498,7 +498,7 @@
     </div>
   </div>
   <div class="bar noprint">
-    <div class="seg"><button id="vUse">용도 보기</button><button id="vAc">에어컨 보기</button><button id="vFire" title="소방시설과 실별 대피 동선(비상대피도)">소방·안전</button><button id="vWork" title="공사했거나 물품을 들인 실을 하자보증 기간에 따라 칠합니다">하자보증</button><button id="vSch" title="고른 날짜에 사용일정이 있는 실을 칠합니다">일정 보기</button><button id="vCctv" title="CCTV 위치와 촬영 방향(행정실만 보입니다)">CCTV</button></div>
+    <div class="seg"><button id="vUse">용도 보기</button><button id="vFire" title="소방시설과 실별 대피 동선(비상대피도)">소방·안전</button><button id="vSch" title="고른 날짜에 사용일정이 있는 실을 칠합니다">일정 보기</button><button id="vAc">에어컨 보기</button><button id="vWork" title="공사했거나 물품을 들인 실을 하자보증 기간에 따라 칠합니다">하자보증</button><button id="vCctv" title="CCTV 위치와 촬영 방향(행정실만 보입니다)">CCTV</button></div>
     <span id="syncState" class="hint"></span>
     <label class="chk" id="editLbl" title="켜면 벽 자리를 눌러 벽을 허물거나 세울 수 있습니다"><input type="checkbox" id="edit"> 🧱 벽 편집</label>
     <label class="zoom" title="Ctrl을 누른 채 마우스 휠을 돌려도 됩니다. 크게 키운 도면은 오른쪽 단추로 끌어 옮깁니다. 휴대폰에서는 두 손가락으로 끌어 옮기고 벌리거나 오므려 크기를 바꿉니다.">도면 크기 <input type="range" id="zoom" min="10" max="300" value="100"></label>
@@ -1371,7 +1371,7 @@ function renderPlan() {
   if (site) $('legend').innerHTML += '<span style="margin-left:auto"><span class="sw hs"></span>고등학교</span><span><span class="sw msw"></span>중학교</span>';
   // 층 하나 보기에서 납작한 건물(고등학교 본관 등)은 도면 상자가 너무 얇다 → 높이가 폭의 23%는 되도록 위아래에 같은 만큼 여유를 둔다(사용자 요청 2026-11-30)
   const padY = !site && !allView ? Math.max(0, (w * .23 - (h + 2.4)) / 2) : 0;
-  if (view === 'cctv' && ro()) view = 'use';
+  if (view === 'cctv' && ro() || role === 'teacher' && ['ac', 'work'].includes(view)) view = 'use';   // 교원: 에어컨·하자보증·CCTV 보기는 없다(사용자 요청 2026-11-30)
   $('ccOutBox').hidden = !(view === 'cctv' && ccEdit && !ro()); if (!$('ccOutBox').hidden && document.activeElement !== $('ccOutR')) { $('ccOutR').value = ccOutDef(); $('ccOutO').textContent = ccOutDef() + 'm'; }
   $('ccEditBtn').textContent = `📹 CCTV 수정하기: ${ccEdit ? '켬' : '끔'}`; $('ccEditBtn').classList.toggle('on', ccEdit);
   const svg = $('plan'); svg.classList.toggle('ccedit', view === 'cctv' && ccEdit && !site); svg.classList.toggle('ccplace', view === 'cctv' && !site && !!(ccPlace || ccMoving)); svg.setAttribute('viewBox', `${x0} ${(y0 - padY).toFixed(2)} ${w} ${(h + 2.4 + 2 * padY).toFixed(2)}`); fitPlan(); svg.classList.toggle('site', site); svg.innerHTML = h_; if (site) poseSite();
