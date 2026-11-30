@@ -1258,14 +1258,16 @@ function poseSite() {
   }
   for (const box of [svg.querySelector('#sUnder'), svg.querySelector('#sOver')]) {      // 순서가 달라졌을 때만 다시 꽂는다
     const want = fs.filter(q => q.el.parentNode === box).sort((p, q) => p.L - q.L || p.dep - q.dep).map(q => q.el);
-    if (want.some((el, i) => box.children[i] !== el)) box.append(...want);
+    const now = [...box.children].filter(el => el.id !== 'sGate'); if (want.some((el, i) => now[i] !== el)) box.append(...want);   // 교문 겹(sGate)은 순서 비교에서 뺀다
   }
   [...svg.querySelectorAll('#sGround polygon')].forEach((pg, i) => {                     // 바닥은 1층 바닥판 아랫면 높이
     const q = GROUND[i][1].map(([x, y]) => { const [sx, sy] = turn([1, 0, 0, 1, 0, 0], -x, -y); R = Math.max(R, Math.hypot(sx - C[0], sy - C[1])); return [sx, S * sy + T]; }), c = centroid([q]), t = pg.nextElementSibling;
     pg.setAttribute('points', q.map(v => v.map(n => n.toFixed(2)).join(',')).join(' ')); t.setAttribute('x', c[0].toFixed(2)); t.setAttribute('y', (c[1] + 1).toFixed(2));
   });
   { const gl = svg.querySelector('#sGate'), ov = svg.querySelector('#sOver');   // 1층만 볼 때는 교문 이름을 맨 위에(건물에 가리지 않게), 그 밖에는 바닥 겹(건물 뒤면 가려짐) — 사용자 요청 2026-11-30
-    if (gl && ov) { if (siteLv === '1층') { if (gl !== svg.lastElementChild) svg.append(gl); } else if (gl.nextElementSibling !== ov && ov.previousElementSibling !== gl) ov.before(gl); } }
+    // 전체 층을 볼 때는 1층 건물들 바로 위·2층 아래에 끼운다(1층 건물에는 가리지 않고, 위층 건물에는 가려진다 — 사용자 요청 2026-11-30)
+    if (gl && ov) { if (siteLv === '1층') { if (gl !== svg.lastElementChild) svg.append(gl); }
+      else { const up = [...ov.children].find(el => el !== gl && +el.dataset.l > 0) || null; if (gl.parentNode !== ov || gl.nextElementSibling !== up) ov.insertBefore(gl, up); } } }
   svg.querySelectorAll('#sGate .gate').forEach((g, i) => {   // 교문도 바닥 높이(운동장 바로 위 겹). 건물 앞뒤에 따라 가려진다(사용자 요청 2026-11-30). 점 위에 이름
     const [sx, sy] = turn([1, 0, 0, 1, 0, 0], -GATES[i][1], -GATES[i][2]), y = S * sy + T; R = Math.max(R, Math.hypot(sx - C[0], sy - C[1]) + 6);
     g.children[1].setAttribute('cx', sx.toFixed(2)); g.children[1].setAttribute('cy', y.toFixed(2)); g.children[2].setAttribute('x', sx.toFixed(2)); g.children[2].setAttribute('y', (y - 2.6).toFixed(2));
