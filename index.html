@@ -303,6 +303,19 @@
   .ccv.on path.fan, .ccv.on circle.fan { fill-opacity:.3; stroke-opacity:1; stroke-width:.14; } .ccv.on .cam circle { stroke:#16212e; stroke-width:.2; }
   .ccv text { font-weight:700; text-anchor:middle; paint-order:stroke; stroke:#fff; stroke-width:.25; pointer-events:none; }
   #plan.ccplace, #plan.ccplace .room { cursor:crosshair; }
+  /* CCTV 목록(프로그램별): 도면 상자 오른쪽 안쪽에 겹쳐 띄운다(사용자 요청 2026-11-30) */
+  #ccList { position:absolute; top:10px; right:10px; z-index:5; width:min(320px, calc(100% - 20px)); max-height:calc(100% - 20px); display:flex; flex-direction:column; background:var(--surface); border:1px solid var(--line); border-radius:12px; box-shadow:0 8px 28px rgba(22,33,46,.18); overflow:hidden; }
+  #ccList[hidden] { display:none; }
+  @media (pointer:coarse) and (max-width: 960px) { #ccList { position:fixed; top:auto; left:0; right:0; bottom:0; width:100vw; max-height:62vh; border-radius:14px 14px 0 0; z-index:55; } }   /* 휴대폰은 도면이 작아 아래에서 올라오는 창으로 */
+  #ccList .cl-head { display:flex; align-items:center; gap:6px; padding:10px 12px 6px; } #ccList .cl-head b { font-size:14px; } #ccList .cl-head .x { margin-left:auto; border:0; background:none; font-size:18px; color:var(--sub); padding:0 4px; }
+  #ccList .cl-head .ren { padding:2px 8px; font-size:11.5px; }
+  #ccList .cl-tabs { display:flex; flex-wrap:wrap; gap:4px; padding:0 12px 8px; border-bottom:1px solid var(--line); } #ccList .cl-tabs button { display:inline-flex; align-items:center; gap:5px; padding:3px 9px; font-size:12px; border-radius:999px; }
+  #ccList .cl-tabs button.on { font-weight:700; border-color:var(--c, var(--accent)); background:color-mix(in srgb, var(--c, #1b4f9c) 12%, #fff); }
+  #ccList i.dot { width:9px; height:9px; border-radius:50%; background:var(--c); display:inline-block; flex:none; }
+  #ccList .cl-body { overflow:auto; padding:4px 6px 8px; } #ccList .cl-grp { margin:8px 6px 2px; font-size:11.5px; font-weight:700; color:var(--sub); }
+  #ccList .cl-row { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:2px 8px; align-items:center; padding:6px 8px; border-radius:8px; cursor:pointer; font-size:13px; }
+  #ccList .cl-row:hover { background:var(--accent-soft); } #ccList .cl-row.on { background:#fff4e5; } #ccList .cl-row .nm { font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } #ccList .cl-row .nm.none { color:var(--faint); font-weight:500; }
+  #ccList .cl-row .tg { font-size:11px; color:var(--sub); white-space:nowrap; } #ccList .cl-empty { padding:14px 10px; color:var(--sub); font-size:12.5px; }
   #ccOutBox { display:inline-flex; align-items:center; gap:6px; margin-left:8px; padding:3px 10px; border:1px solid var(--line); border-radius:999px; background:var(--surface); font-size:12px; font-weight:600; color:var(--sub); white-space:nowrap; } #ccOutBox[hidden] { display:none; } #ccOutBox input { width:110px; } #ccOutBox output { min-width:30px; text-align:right; color:var(--ink); font-variant-numeric:tabular-nums; }
   .ccv.out .ray { fill-opacity:.13; stroke:none; pointer-events:none; } .ccv.out .pole { stroke:#5d6a7a; stroke-width:.18; stroke-opacity:.6; pointer-events:none; } .ccv.out polygon.fan { fill-opacity:.22; stroke-width:.2; } .ccv.out .cam circle { stroke:#fff; stroke-width:.25; }   /* 건물 밖 CCTV(전체 배치): 땅을 내려찍는 선 */
   #acTot b.pcc { display:inline-flex; align-items:center; gap:5px; cursor:pointer; } #acTot #ccAdd { padding:3px 12px; border-radius:999px; font-size:12px; font-weight:700; color:#fff; background:#1b4f9c; border-color:#1b4f9c; } #acTot #ccAdd.on { background:#b4401a; border-color:#b4401a; }
@@ -510,7 +523,7 @@
 <main>
   <div class="card" id="sheet">
     <div class="sheet-head"><b id="sheetTitle"></b><span id="sheetSub"></span><button id="wkMulti" class="noprint" hidden title="고른 실들에 같은 공사·물품 하자보증을 한꺼번에 적습니다. 고르기를 풀려면 Esc 또는 빈 곳·다른 실을 그냥 누르기"></button><span id="acTot"></span><label id="ccOutBox" class="noprint" hidden title="건물 밖에 둔 CCTV 모두의 촬영 거리를 한꺼번에 바꿉니다">건물 밖 거리 <input type="range" id="ccOutR" min="4" max="60" step="1"><output id="ccOutO"></output></label></div>
-    <div id="planwrap"><div id="planbox"><svg id="plan" xmlns="http://www.w3.org/2000/svg"></svg></div>
+    <div id="planwrap"><div id="planbox"><svg id="plan" xmlns="http://www.w3.org/2000/svg"></svg></div><aside id="ccList" class="noprint" hidden></aside>
     <div id="legend"></div></div>
   </div>
   <aside class="card" id="panel"></aside>
@@ -1373,7 +1386,7 @@ function renderPlan() {
   const padY = !site && !allView ? Math.max(0, (w * .23 - (h + 2.4)) / 2) : 0;
   if (view === 'cctv' && ro() || role === 'teacher' && ['ac', 'work'].includes(view)) view = 'use';   // 교원: 에어컨·하자보증·CCTV 보기는 없다(사용자 요청 2026-11-30)
   $('ccOutBox').hidden = !(view === 'cctv' && ccEdit && !ro()); if (!$('ccOutBox').hidden && document.activeElement !== $('ccOutR')) { $('ccOutR').value = ccOutDef(); $('ccOutO').textContent = ccOutDef() + 'm'; }
-  $('ccEditBtn').textContent = `📹 CCTV 수정하기: ${ccEdit ? '켬' : '끔'}`; $('ccEditBtn').classList.toggle('on', ccEdit);
+  renderCcList(); $('ccEditBtn').textContent = `📹 CCTV 수정하기: ${ccEdit ? '켬' : '끔'}`; $('ccEditBtn').classList.toggle('on', ccEdit);
   const svg = $('plan'); svg.classList.toggle('ccedit', view === 'cctv' && ccEdit && !site); svg.classList.toggle('ccplace', view === 'cctv' && !site && !!(ccPlace || ccMoving)); svg.setAttribute('viewBox', `${x0} ${(y0 - padY).toFixed(2)} ${w} ${(h + 2.4 + 2 * padY).toFixed(2)}`); fitPlan(); svg.classList.toggle('site', site); svg.innerHTML = h_; if (site) poseSite();
 }
 function findSel() { const f = state.floors[cur]; return sel && roomsOf(f).find(r => r.key === sel); }
@@ -1831,7 +1844,7 @@ function renderTable() {
       : view === 'fire' ? ([['소화전', '옥내소화전'], ['펌프', '소방펌프'], ['탐지기', '화재탐지'], ['방화문', '방화문']].filter(([k]) => T.fire[k]).map(([k, t]) => `<b class="pf">${t} ${T.fire[k]}곳</b>`).join('') || '<b class="pf">소방시설 0곳</b>')
       : view === 'work' ? `<b class="pw">보증 중 ${T.wk}건</b><b class="pw${T.wkSoon ? ' soon' : ''}">만료 임박 ${T.wkSoon}건</b>`
       : view === 'cctv' ? (() => { const n = [0, 0, 0]; for (const c of state.cctv || []) if (shown.some(([f]) => f.bld === c.b && f.name === c.f)) n[c.p || 0]++;
-        return ccProg().map((t, k) => `<b class="pcc" data-ccp="${k}" style="--c:${CC_COL[k]}" title="${ccEdit ? '눌러서 프로그램 이름 바꾸기' : ''}"><i></i>${esc(t)} ${n[k]}대</b>`).join('')
+        return ccProg().map((t, k) => `<b class="pcc" data-ccp="${k}" style="--c:${CC_COL[k]}" title="눌러서 이 프로그램의 CCTV 목록 보기"><i></i>${esc(t)} ${n[k]}대</b>`).join('')
           + (!ccEdit ? '<b class="pcc" title="설정 → CCTV 수정하기를 켜면 놓고·옮기고·지울 수 있습니다">보기만 · 수정은 설정에서</b>' : site ? '<b class="pcc" title="놓기·옮기기·방향 돌리기는 건물·층 화면에서">놓기는 건물·층에서</b>' : `<button type="button" id="ccAdd" class="${ccPlace ? 'on' : ''}">${ccPlace ? '도면을 누르세요 · 취소' : '＋ CCTV 놓기'}</button>`); })()
       : view === 'sched' ? (() => { let nr = 0, ne = 0; for (const [f] of shown) for (const r of roomsOf(f)) { const k = (r.info.sched || []).filter(q => scOn(q, scDate)).length; if (k) { nr++; ne += k; } }
         return `<span class="scnav"><button type="button" data-scd="-1" title="전날">◀</button><label class="scdw" title="날짜 고르기"><span>${scDate.slice(0, 4) !== today().slice(0, 4) ? scDate.slice(0, 4) + '. ' : ''}${scDay(scDate)}</span><input type="date" id="scDate" value="${scDate}" aria-label="일정 볼 날짜"></label><button type="button" data-scd="1" title="다음 날">▶</button>${scDate !== today() ? '<button type="button" data-scd="0">오늘</button>' : ''}</span><b class="ps">${scDay(scDate)} 일정 있는 실 ${nr}곳 · ${ne}건</b>`; })() : ''; }
@@ -2501,7 +2514,7 @@ $('mapDlg').onclose = () => { if (ro()) return; if ($('mapDlg').returnValue !== 
 // ── CCTV(사용자 요청 2026-11-30): 행정실만. state.cctv = [{id, b 건물, f 층 이름, x, y 층 좌표(m), a 방향(°, 0 = 오른쪽, 시계 방향), w 화각(°), r 거리(m), p 프로그램 0~2, n 이름}]
 // 위치 정보라 공개 사본(open)·교원 사본(pub)에는 넣지 않는다(openJson·pubJson에서 비움). 프로그램 이름은 state.cctvP.
 const CC_COL = ['#e53935', '#1e88e5', '#2e9e5b'];
-let ccPlace = false, ccMoving = null, ccSel = null, ccLastP = 0, ccEdit = false;   // ccEdit: 설정 → CCTV 수정하기를 켜야 고칠 수 있다(사용자 요청 2026-11-30)
+let ccPlace = false, ccMoving = null, ccSel = null, ccLastP = 0, ccEdit = false, ccListP = null;   // ccListP: 목록에 띄운 프로그램(0~2, 'all' = 전체, null = 닫힘)   // ccEdit: 설정 → CCTV 수정하기를 켜야 고칠 수 있다(사용자 요청 2026-11-30)
 const CC_PROG = ['WISENET', 'S-1', 'S-1 II'];   // 사용 프로그램(사용자 확인 2026-11-30). 알약을 눌러 바꾼 이름이 있으면 그것을 쓴다
 const ccProg = () => [0, 1, 2].map(k => { const v = (state.cctvP || [])[k]; return v && !/^프로그램 \d$/.test(v) ? v : CC_PROG[k]; });
 // 건물 밖(어느 실 안에도 없는 자리)에 둔 CCTV: 전체 배치에서는 그 층 높이의 벽에 달린 카메라가 땅을 내려다보는 모습으로 그린다(사용자 요청 2026-11-30)
@@ -2558,6 +2571,27 @@ $('ccOutR').addEventListener('input', () => { state.ccOutR = +$('ccOutR').value;
 $('ccOutR').addEventListener('change', () => { log(`건물 밖 CCTV 촬영 거리 ${state.ccOutR}m로`); save(); });
 $('ccEditBtn').onclick = () => { if (ro()) return; ccEdit = !ccEdit; ccPlace = false; ccMoving = null; if (!ccEdit && $('ccDlg').open) $('ccDlg').close();
   if (ccEdit && view !== 'cctv') view = 'cctv'; $('setMenu').open = false; render(); };
+// CCTV 목록(프로그램별, 사용자 요청 2026-11-30): 건물 → 층 순으로 묶어 이름·안/밖·화각. 줄을 누르면 그 층으로 가서 그 카메라를 표시한다
+function renderCcList() {
+  const box = $('ccList'), on = view === 'cctv' && !ro() && ccListP != null; box.hidden = !on; if (!on) return;
+  const P = ccProg(), bOrder = [...new Set(state.floors.map(f => f.bld))], all = ccListP === 'all';
+  const cams = (state.cctv || []).filter(c => all || (c.p || 0) === ccListP).sort((a, b) => bOrder.indexOf(a.b) - bOrder.indexOf(b.b) || lvOf(a.f) - lvOf(b.f) || (a.n || '').localeCompare(b.n || '', 'ko'));
+  let body = '', last = ''; for (const c of cams) { const g = `${c.b} · ${c.f}`; if (g !== last) { body += `<div class="cl-grp">${esc(g)}</div>`; last = g; }
+    body += `<div class="cl-row${ccSel === c.id ? ' on' : ''}" data-clid="${c.id}"><i class="dot" style="--c:${CC_COL[c.p || 0]}"></i><span class="nm${c.n ? '' : ' none'}">${c.n ? esc(c.n) : '이름 없음'}</span><span class="tg">${ccOutside(c) ? '건물 밖' : '건물 안'} · ${c.w >= 360 ? '360°' : c.w + '°'}</span></div>`; }
+  const head = all ? `<b>CCTV 전체 ${cams.length}대</b>` : `<i class="dot" style="--c:${CC_COL[ccListP]}"></i><b>${esc(P[ccListP])} ${cams.length}대</b>${ccEdit ? `<button type="button" class="ren" data-clren="${ccListP}">이름 바꾸기</button>` : ''}`;
+  box.innerHTML = `<div class="cl-head">${head}<button type="button" class="x" data-clx title="닫기">×</button></div>
+    <div class="cl-tabs"><button type="button" data-clp="all" class="${all ? 'on' : ''}">전체</button>${P.map((t, k) => `<button type="button" data-clp="${k}" class="${ccListP === k ? 'on' : ''}" style="--c:${CC_COL[k]}"><i class="dot"></i>${esc(t)}</button>`).join('')}</div>
+    <div class="cl-body">${body || '<div class="cl-empty">아직 놓은 CCTV가 없습니다.</div>'}</div>`;
+}
+$('ccList').onclick = e => {
+  if (e.target.closest('[data-clx]')) { ccListP = null; return render(); }
+  const t = e.target.closest('[data-clp]'); if (t) { ccListP = t.dataset.clp === 'all' ? 'all' : +t.dataset.clp; return render(); }
+  const rn = e.target.closest('[data-clren]'); if (rn && ccEdit && !ro()) { const k = +rn.dataset.clren, v = (prompt('CCTV 프로그램 이름', ccProg()[k]) || '').trim(); if (!v) return; state.cctvP = ccProg(); state.cctvP[k] = v; save(); return render(); }
+  const r = e.target.closest('[data-clid]'); if (!r) return; const c = (state.cctv || []).find(c => c.id === r.dataset.clid); if (!c) return;
+  const fi = state.floors.findIndex(f => f.bld === c.b && f.name === c.f); if (fi < 0) return;
+  if (site || state.floors[cur].bld !== c.b || (!allView && cur !== fi)) { site = false; allView = false; open = school(c.b); cur = fi; sel = null; render(); autoZoom(); }
+  if (ccEdit) ccOpen(c.id); else { ccSel = c.id; render(); }
+};
 // 방향 돌리기: 부채꼴 끝의 ○를 끌면 카메라에서 손가락(마우스) 쪽으로 방향이 바뀐다(1° 단위). 거리는 그대로(처음 8m)
 let ccDrag = null, ccDragged = false, ccRaf = 0;
 // 카메라 점을 끌면 자리를 옮긴다(사용자 요청 2026-11-30). 건물 전체 층 보기에서는 다른 층으로도 옮겨진다. 끌지 않고 떼면 설정 창을 연다
@@ -2579,7 +2613,7 @@ addEventListener('pointerup', () => { if (!ccDrag) return; const d = ccDrag; ccD
 addEventListener('pointercancel', () => { if (ccDrag) { ccDrag = null; render(); } });
 $('acTot').addEventListener('click', e => {
   if (e.target.closest('#ccAdd')) { ccPlace = !ccPlace; ccMoving = null; if ($('ccDlg').open) $('ccDlg').close(); return render(); }
-  const p = e.target.closest('[data-ccp]'); if (p && !ro() && ccEdit) { const k = +p.dataset.ccp, v = (prompt('CCTV 프로그램 이름', ccProg()[k]) || '').trim(); if (!v) return; state.cctvP = ccProg(); state.cctvP[k] = v; save(); render(); }
+  const p = e.target.closest('[data-ccp]'); if (p && !ro()) { const k = +p.dataset.ccp; ccListP = ccListP === k ? null : k; render(); }   // 프로그램 알약을 누르면 그 프로그램의 CCTV 목록(다시 누르면 닫힘)
 });
 // 물품 추가 창(사용자 요청 2026-11-30: 팝업으로, 조달코드는 비워도 됨)
 let itFor = '';
