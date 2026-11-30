@@ -186,8 +186,12 @@
   #acTot .scnav button:hover { background:var(--accent-soft); color:var(--accent); }
   #acTot .scnav button + input, #acTot .scnav input + button { border-left:1px solid var(--line); }
   #acTot .scnav button[data-scd="0"] { border-left:1px solid var(--line); font-size:12px; font-weight:600; color:var(--accent); }
-  #acTot .scnav input { height:100%; box-sizing:border-box; margin:0; padding:0 8px; border:0; border-radius:0; background:transparent; font:inherit; font-size:13px; color:var(--ink); }
-  #acTot .scnav input:focus { outline:none; background:#f5f8fe; }
+  /* 날짜는 '11/30(월)'처럼 요일까지 글자로 보이고, 그 위에 투명한 날짜 칸을 겹쳐 눌러서 고른다(사용자 요청 2026-11-30) */
+  #acTot .scdw { position:relative; display:inline-flex; align-items:center; gap:6px; padding:0 12px; font-size:13px; font-weight:600; color:var(--ink); cursor:pointer; white-space:nowrap; }
+  #acTot .scdw::after { content:'📅'; font-size:12px; opacity:.7; }
+  #acTot .scdw:hover { background:#f5f8fe; }
+  #acTot .scnav .scdw input { position:absolute; inset:0; width:100%; height:100%; margin:0; padding:0; border:0; opacity:0; cursor:pointer; font-size:16px; }
+  #acTot .scnav button + .scdw, #acTot .scnav .scdw + button { border-left:1px solid var(--line); }
   #acTot .scnav + b.ps { display:inline-flex; align-items:center; height:30px; box-sizing:border-box; padding-top:0; padding-bottom:0; } #acTot b.ps { color:#2456b3; background:#e8f0fe; }
   #panel .sc-item + .f, #panel .sc-pastbtn + .f { margin-top:14px; }
   .sc-pastbtn { margin-top:6px; padding:2px 10px; font-size:12px; } .sc-none { margin:4px 0 0; }
@@ -1401,6 +1405,7 @@ function scHtml(i, rk) {
 let scView = 'today', scDate = today();   // scDate = 일정 보기에서 칠할 날짜
 const SC_FILL = { on: '#a9c8f7', off: '#f1f2f4' };
 $('acTot').addEventListener('click', e => { const v = e.target.dataset.scd; if (v == null) return; scDate = v === '0' ? today() : addD(scDate, +v); render(); });
+$('acTot').addEventListener('click', e => { const i = e.target.closest('.scdw') && $('scDate'); if (i && e.target !== i) { e.preventDefault(); try { i.showPicker(); } catch (er) { i.focus(); i.click(); } } });   // 요일이 붙은 날짜 글자를 누르면 달력이 열린다
 $('acTot').addEventListener('change', e => { if (e.target.id === 'scDate' && e.target.value) { scDate = e.target.value; render(); } });
 function scAllList() { const out = []; state.floors.forEach((f, fi) => { for (const r of roomsOf(f)) (r.info.sched || []).forEach((q, n) => out.push({ f, fi, r, q, n })); }); return out; }
 function renderScList() {
@@ -1779,7 +1784,7 @@ function renderTable() {
       : view === 'fire' ? ([['소화전', '옥내소화전'], ['펌프', '소방펌프'], ['탐지기', '화재탐지'], ['방화문', '방화문']].filter(([k]) => T.fire[k]).map(([k, t]) => `<b class="pf">${t} ${T.fire[k]}곳</b>`).join('') || '<b class="pf">소방시설 0곳</b>')
       : view === 'work' ? `<b class="pw">보증 중 ${T.wk}건</b><b class="pw${T.wkSoon ? ' soon' : ''}">만료 임박 ${T.wkSoon}건</b>`
       : view === 'sched' ? (() => { let nr = 0, ne = 0; for (const [f] of shown) for (const r of roomsOf(f)) { const k = (r.info.sched || []).filter(q => scOn(q, scDate)).length; if (k) { nr++; ne += k; } }
-        return `<span class="scnav"><button type="button" data-scd="-1" title="전날">◀</button><input type="date" id="scDate" value="${scDate}" aria-label="일정 볼 날짜"><button type="button" data-scd="1" title="다음 날">▶</button>${scDate !== today() ? '<button type="button" data-scd="0">오늘</button>' : ''}</span><b class="ps">${scDay(scDate)} 일정 있는 실 ${nr}곳 · ${ne}건</b>`; })() : ''; }
+        return `<span class="scnav"><button type="button" data-scd="-1" title="전날">◀</button><label class="scdw" title="날짜 고르기"><span>${scDate.slice(0, 4) !== today().slice(0, 4) ? scDate.slice(0, 4) + '. ' : ''}${scDay(scDate)}</span><input type="date" id="scDate" value="${scDate}" aria-label="일정 볼 날짜"></label><button type="button" data-scd="1" title="다음 날">▶</button>${scDate !== today() ? '<button type="button" data-scd="0">오늘</button>' : ''}</span><b class="ps">${scDay(scDate)} 일정 있는 실 ${nr}곳 · ${ne}건</b>`; })() : ''; }
   $('stats').classList.toggle('two', site);
   $('stats').innerHTML = site ? [['hs', '고등학교'], ['ms', '중학교']].filter(([k]) => acc[k]).map(([k, t]) => `<div class="srow"><em>${t}</em>${line(acc[k], t)}</div>`).join('') : line(acc.one || newAcc(), b);
   $('tblTitle').textContent = `${site ? '모든 건물' : b} 실별 면적표`;
