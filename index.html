@@ -1892,7 +1892,8 @@ const typing = () => $('panel').contains(document.activeElement) && /INPUT|TEXTA
 // 암호 입력: 누를 때마다 묻고, 마지막에 넣은 암호의 권한으로 쓴다. 비워서 확인하면 암호를 지우고 기본 도면으로 돌아간다.
 function askPw() {
   const i = $('pwIn'); i.value = ''; i.type = 'password'; $('pwShow').checked = false; $('pwClear').hidden = !pw;
-  $('pwNow').textContent = role === 'admin' ? '지금: 행정실 권한' : role === 'teacher' ? '지금: 인증됨' : pw ? '지금 암호로는 자료를 받지 못했습니다' : '지금: 암호 없음 (배치도만 보기)';
+  $('pwNow').textContent = role === 'admin' ? '지금: 행정실 권한' : role === 'teacher' ? '' : pw ? '지금 암호로는 자료를 받지 못했습니다' : '지금: 암호 없음 (배치도만 보기)';
+  $('pwNow').hidden = !$('pwNow').textContent;   // 교원은 윗줄 안내를 띄우지 않는다(사용자 요청 2026-11-30)
   $('pwErr').hidden = true; $('pwErr').classList.remove('wait'); i.classList.remove('bad'); $('pwDlg').returnValue = ''; $('pwDlg').showModal(); i.focus();
 }
 // 암호가 틀리면 창을 다시 띄워 그 자리에서 알린다(넣었던 글자는 남겨 두어 고쳐 쓸 수 있게 — 사용자 요청 2026-11-30)
