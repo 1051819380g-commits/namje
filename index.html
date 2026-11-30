@@ -1820,7 +1820,8 @@ const koToEn = t => [...t].map(ch => { const c = ch.charCodeAt(0) - 0xAC00;
   return KO_KEY[ch] ?? ch; }).join('');
 const pwFix = el => { const v = koToEn(el.value); if (v !== el.value) { el.value = v; try { el.setSelectionRange(v.length, v.length); } catch (e) {} } };
 $('pwIn').addEventListener('input', e => { if (!e.isComposing) pwFix(e.target); });
-$('pwIn').addEventListener('compositionend', e => setTimeout(() => pwFix(e.target)));   // 한글 조합이 끝난 뒤에 바꾼다(조합 중에 바꾸면 글자가 꼬인다)
+$('pwIn').addEventListener('compositionend', e => setTimeout(() => pwFix(e.target)));
+$('pwIn').addEventListener('keydown', e => { if (e.key !== 'Enter') return; e.preventDefault(); setTimeout(() => { pwFix($('pwIn')); $('pwDlg').close('ok'); }); });   // 엔터 = 입력(폼의 첫 단추인 '취소'로 닫히던 것, 사용자 요청 2026-11-30)   // 한글 조합이 끝난 뒤에 바꾼다(조합 중에 바꾸면 글자가 꼬인다)
 $('pwShow').onchange = () => { $('pwIn').type = $('pwShow').checked ? 'text' : 'password'; };
 $('pwClear').onclick = () => $('pwDlg').close('clear');
 $('pwDlg').onclick = e => { if (e.target === $('pwDlg')) $('pwDlg').close('cancel'); };   // 창 바깥(어두운 곳)을 누르면 닫기
