@@ -299,7 +299,7 @@
   table.its button { padding:0 7px; color:var(--sub); } table.its .itc { display:block; font-size:11px; color:var(--sub); }   /* 조달코드 */
   /* CCTV(사용자 요청 2026-11-30): 촬영 방향은 반투명 부채꼴, 프로그램별 3색 */
   .ccv path.fan, .ccv circle.fan { fill-opacity:.18; stroke-opacity:.55; stroke-width:.08; pointer-events:none; }
-  .ccv .cam { cursor:pointer; } .ccv .ccH { fill:#fff; stroke-width:.18; cursor:grab; touch-action:none; } .ccv .ccH:hover, .ccv.on .ccH { stroke-width:.26; } #ccDlg .cc-tip { margin:8px 0 0; font-size:12px; } .ccv .cam circle { stroke:#fff; stroke-width:.14; } .ccv .cam path { fill:#fff; pointer-events:none; }
+  .ccv .cam { cursor:move; touch-action:none; } .ccv .hitc { fill:transparent; stroke:none; pointer-events:all; } .ccv .hitc[data-cch] { cursor:grab; touch-action:none; }   /* 손가락으로도 잡히게 눈에 안 보이는 넓은 자리 */ .ccv .ccH { fill:#fff; stroke-width:.18; cursor:grab; touch-action:none; } .ccv .ccH:hover, .ccv.on .ccH { stroke-width:.26; } #ccDlg .cc-tip { margin:8px 0 0; font-size:12px; } .ccv .cam circle { stroke:#fff; stroke-width:.14; } .ccv .cam path { fill:#fff; pointer-events:none; }
   .ccv.on path.fan, .ccv.on circle.fan { fill-opacity:.3; stroke-opacity:1; stroke-width:.14; } .ccv.on .cam circle { stroke:#16212e; stroke-width:.2; }
   .ccv text { font-weight:700; text-anchor:middle; paint-order:stroke; stroke:#fff; stroke-width:.25; pointer-events:none; }
   #plan.ccplace, #plan.ccplace .room { cursor:crosshair; }
@@ -579,7 +579,7 @@
     <label>프로그램</label><div class="cc-ps" id="cc-ps"></div>
     <label for="cc-w">화각</label><div class="cc-rg"><input type="range" id="cc-w" min="20" max="360" step="5"><output id="cc-wo"></output></div>
   </div>
-  <p class="hint cc-tip">방향은 도면에서 부채꼴 끝의 ○를 끌어서 돌립니다.</p>
+  <p class="hint cc-tip">도면에서 카메라 점을 끌면 옮겨지고, 부채꼴 끝의 ○를 끌면 방향이 돌아갑니다.</p>
   <div class="acts"><button type="button" id="ccDel" class="danger">삭제</button><button type="button" id="ccMv">위치 옮기기</button><button value="close" class="primary">닫기</button></div>
 </form></dialog>
 <dialog id="itDlg"><form method="dialog">
@@ -2490,7 +2490,7 @@ function ccMarks(f) {
     const col = CC_COL[c.p || 0], a = c.a * Math.PI / 180, hw = Math.min(c.w, 360) * Math.PI / 360, P = t => [(c.x + c.r * Math.cos(t)).toFixed(2), (c.y + c.r * Math.sin(t)).toFixed(2)].join(' ');
     const fan = c.w >= 360 ? `<circle class="fan" cx="${c.x.toFixed(2)}" cy="${c.y.toFixed(2)}" r="${c.r}" fill="${col}" stroke="${col}"/>`
       : `<path class="fan" fill="${col}" stroke="${col}" d="M${c.x.toFixed(2)} ${c.y.toFixed(2)}L${P(a - hw)}A${c.r} ${c.r} 0 ${c.w > 180 ? 1 : 0} 1 ${P(a + hw)}Z"/>`;
-    h += `<g class="ccv${ccSel === c.id ? ' on' : ''}">${fan}<g class="cam" data-cc="${c.id}" transform="translate(${c.x.toFixed(2)} ${c.y.toFixed(2)})"><title>CCTV${c.n ? ' ' + esc(c.n) : ''} · ${esc(ccProg()[c.p || 0])}</title><circle r=".62" fill="${col}" data-cc="${c.id}"/><path transform="rotate(${c.a})" d="M-.3 -.2h.42l.22 -.14v.68l-.22 -.14h-.42z"/></g>${c.w < 360 && !site ? `<circle class="ccH" data-cch="${c.id}" cx="${(c.x + c.r * Math.cos(a)).toFixed(2)}" cy="${(c.y + c.r * Math.sin(a)).toFixed(2)}" r="${ccSel === c.id ? .6 : .45}" stroke="${col}"><title>끌어서 방향 돌리기</title></circle>` : ''}${c.n ? `<text x="${c.x.toFixed(2)}" y="${(c.y - .95).toFixed(2)}" font-size=".7" fill="${col}">${esc(c.n)}</text>` : ''}</g>`;
+    h += `<g class="ccv${ccSel === c.id ? ' on' : ''}">${fan}<g class="cam" data-cc="${c.id}" transform="translate(${c.x.toFixed(2)} ${c.y.toFixed(2)})"><title>CCTV${c.n ? ' ' + esc(c.n) : ''} · ${esc(ccProg()[c.p || 0])}</title><circle class="hitc" r="1.4" data-cc="${c.id}"/><circle r=".62" fill="${col}" data-cc="${c.id}"/><path transform="rotate(${c.a})" d="M-.3 -.2h.42l.22 -.14v.68l-.22 -.14h-.42z"/></g>${c.w < 360 && !site ? `<circle class="hitc" data-cch="${c.id}" cx="${(c.x + c.r * Math.cos(a)).toFixed(2)}" cy="${(c.y + c.r * Math.sin(a)).toFixed(2)}" r="1.3"/><circle class="ccH" data-cch="${c.id}" cx="${(c.x + c.r * Math.cos(a)).toFixed(2)}" cy="${(c.y + c.r * Math.sin(a)).toFixed(2)}" r="${ccSel === c.id ? .6 : .45}" stroke="${col}"><title>끌어서 방향 돌리기</title></circle>` : ''}${c.n ? `<text x="${c.x.toFixed(2)}" y="${(c.y - .95).toFixed(2)}" font-size=".7" fill="${col}">${esc(c.n)}</text>` : ''}</g>`;
   } return h;
 }
 function ccPoint(e) {   // 누른 자리 → (층 번호, 그 층 좌표). 보이는 층 그림 가운데 누른 자리를 품은(가장 가까운) 층
@@ -2501,7 +2501,7 @@ function ccPoint(e) {   // 누른 자리 → (층 번호, 그 층 좌표). 보�
   return best && best.d < 8 ? best : null;
 }
 function ccClick(e) {
-  if (e.target.closest('[data-cch]') || ccDragged) return true;   // 방향 손잡이를 끈 것은 누르기로 치지 않는다
+  if (e.target.closest('[data-cch]') || ccDragged) return true;   // 방향 손잡이·카메라를 끈(누른) 것은 pointerup에서 이미 처리했다
   const t = e.target.closest('[data-cc]'); if (t && !ccPlace && !ccMoving) { ccOpen(t.dataset.cc); return true; }
   if (!ccPlace && !ccMoving) return false; const pt = ccPoint(e); if (!pt) return true; const f = state.floors[pt.fi];
   applyRemote(); state.cctv = state.cctv || [];
@@ -2524,13 +2524,23 @@ $('ccMv').onclick = () => { const c = ccCur(); if (!c) return; ccMoving = c.id; 
 $('ccDlg').addEventListener('close', () => { ccSel = null; render(); });
 // 방향 돌리기: 부채꼴 끝의 ○를 끌면 카메라에서 손가락(마우스) 쪽으로 방향이 바뀐다(1° 단위). 거리는 그대로(처음 8m)
 let ccDrag = null, ccDragged = false, ccRaf = 0;
-$('plan').addEventListener('pointerdown', e => { const h = e.target.closest('[data-cch]'); if (!h || view !== 'cctv' || ro()) return;
-  e.preventDefault(); e.stopPropagation(); const g = h.closest('g[data-fl]'); if (!g) return; ccDrag = { id: h.dataset.cch, fi: g.dataset.fl, moved: false }; ccSel = h.dataset.cch; }, true);
-addEventListener('pointermove', e => { if (!ccDrag) return; const c = (state.cctv || []).find(c => c.id === ccDrag.id), g = $('plan').querySelector(`g[data-fl="${ccDrag.fi}"]`); if (!c || !g) return;
-  e.preventDefault(); const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(g.getScreenCTM().inverse());
-  c.a = (Math.round(Math.atan2(p.y - c.y, p.x - c.x) * 180 / Math.PI) + 360) % 360; ccDrag.moved = true;
+// 카메라 점을 끌면 자리를 옮긴다(사용자 요청 2026-11-30). 건물 전체 층 보기에서는 다른 층으로도 옮겨진다. 끌지 않고 떼면 설정 창을 연다
+$('plan').addEventListener('pointerdown', e => { if (view !== 'cctv' || ro() || site || ccPlace || ccMoving || e.button > 0) return;
+  let h = e.target.closest('[data-cch]'), m = !h && e.target.closest('[data-cc]');
+  if (!h && !m) { const near = sel => { let b = null; for (const x of $('plan').querySelectorAll(sel)) { const r = x.getBoundingClientRect(), d = Math.hypot(r.left + r.width / 2 - e.clientX, r.top + r.height / 2 - e.clientY); if (d < 18 && (!b || d < b.d)) b = { x, d }; } return b && b.x; };
+    h = near('circle.ccH'); m = !h && near('.cam'); }   // 점이 작아도(휴대폰) 손가락 근처(18px)면 잡는다 — 브라우저가 터치를 옆 실로 보정하는 경우도 막는다
+  const el = h || m; if (!el) return;
+  e.preventDefault(); e.stopPropagation(); const g = el.closest('g[data-fl]'); if (!g) return;
+  ccDrag = { id: h ? h.dataset.cch : m.dataset.cc, fi: g.dataset.fl, kind: h ? 'rot' : 'mv', x0: e.clientX, y0: e.clientY, moved: false }; ccSel = ccDrag.id; }, true);
+addEventListener('pointermove', e => { if (!ccDrag) return; const c = (state.cctv || []).find(c => c.id === ccDrag.id); if (!c) return;
+  if (!ccDrag.moved && Math.hypot(e.clientX - ccDrag.x0, e.clientY - ccDrag.y0) < 4) return; e.preventDefault(); ccDrag.moved = true;
+  if (ccDrag.kind === 'rot') { const g = $('plan').querySelector(`g[data-fl="${ccDrag.fi}"]`); if (!g) return; const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(g.getScreenCTM().inverse());
+    c.a = (Math.round(Math.atan2(p.y - c.y, p.x - c.x) * 180 / Math.PI) + 360) % 360; }
+  else { const pt = ccPoint(e); if (!pt) return; const f = state.floors[pt.fi]; Object.assign(c, { b: f.bld, f: f.name, x: pt.x, y: pt.y }); }
   if (!ccRaf) ccRaf = requestAnimationFrame(() => { ccRaf = 0; render(); }); }, { passive: false });
-addEventListener('pointerup', () => { if (!ccDrag) return; const d = ccDrag; ccDrag = null; if (d.moved) { ccDragged = true; setTimeout(() => { ccDragged = false; }); save(); } if (!$('ccDlg').open) ccOpen(d.id); else render(); });
+addEventListener('pointerup', () => { if (!ccDrag) return; const d = ccDrag; ccDrag = null; ccDragged = true; setTimeout(() => { ccDragged = false; }, 50);
+  if (d.moved) { save(); if ($('ccDlg').open) { const c = ccCur(); if (c) $('ccWhere').textContent = `${c.b} ${c.f}`; } render(); } else ccOpen(d.id); });
+addEventListener('pointercancel', () => { if (ccDrag) { ccDrag = null; render(); } });
 $('acTot').addEventListener('click', e => {
   if (e.target.closest('#ccAdd')) { ccPlace = !ccPlace; ccMoving = null; if ($('ccDlg').open) $('ccDlg').close(); return render(); }
   const p = e.target.closest('[data-ccp]'); if (p && !ro()) { const k = +p.dataset.ccp, v = (prompt('CCTV 프로그램 이름', ccProg()[k]) || '').trim(); if (!v) return; state.cctvP = ccProg(); state.cctvP[k] = v; save(); render(); }
