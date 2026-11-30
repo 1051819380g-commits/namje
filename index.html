@@ -282,7 +282,8 @@
   #panel h2.it-head { display:flex; justify-content:space-between; align-items:center; }
   .it-head button { padding:2px 9px; font-size:12px; font-weight:500; }
   table.its th, table.its td { padding:4px 6px; }
-  table.its input { width:58px; padding:3px 6px; border:1px solid var(--line); border-radius:6px; text-align:right; }
+  table.its input { width:46px; box-sizing:border-box; padding:3px 4px; border:1px solid var(--line); border-radius:6px; text-align:center; }
+  table.its th.n, table.its td.n { width:52px; text-align:center; } table.its td:last-child { width:28px; text-align:right; }   /* 수량 칸은 '수량' 글자 바로 밑에 좁게(사용자 요청 2026-11-30) */
   table.its button { padding:0 7px; color:var(--sub); } table.its .itc { display:block; font-size:11px; color:var(--sub); }   /* 조달코드 */
   #itDlg { width:min(420px, 94vw); min-width:0; box-sizing:border-box; } #itDlg h2 small { font-weight:500; margin-left:6px; } #itDlg .f input { width:100%; box-sizing:border-box; padding:7px 10px; border:1px solid var(--line); border-radius:8px; font:inherit; font-size:14px; }
   .hint { color:var(--sub); font-size:12px; line-height:1.6; }
