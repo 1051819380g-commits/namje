@@ -303,6 +303,7 @@
   .ccv.on path.fan, .ccv.on circle.fan { fill-opacity:.3; stroke-opacity:1; stroke-width:.14; } .ccv.on .cam circle { stroke:#16212e; stroke-width:.2; }
   .ccv text { font-weight:700; text-anchor:middle; paint-order:stroke; stroke:#fff; stroke-width:.25; pointer-events:none; }
   #plan.ccplace, #plan.ccplace .room { cursor:crosshair; }
+  #ccOutBox { display:inline-flex; align-items:center; gap:6px; margin-left:8px; padding:3px 10px; border:1px solid var(--line); border-radius:999px; background:var(--surface); font-size:12px; font-weight:600; color:var(--sub); white-space:nowrap; } #ccOutBox[hidden] { display:none; } #ccOutBox input { width:110px; } #ccOutBox output { min-width:30px; text-align:right; color:var(--ink); font-variant-numeric:tabular-nums; }
   .ccv.out .ray { fill-opacity:.13; stroke:none; pointer-events:none; } .ccv.out .pole { stroke:#5d6a7a; stroke-width:.18; stroke-opacity:.6; pointer-events:none; } .ccv.out polygon.fan { fill-opacity:.22; stroke-width:.2; } .ccv.out .cam circle { stroke:#fff; stroke-width:.25; }   /* 건물 밖 CCTV(전체 배치): 땅을 내려찍는 선 */
   #acTot b.pcc { display:inline-flex; align-items:center; gap:5px; cursor:pointer; } #acTot #ccAdd { padding:3px 12px; border-radius:999px; font-size:12px; font-weight:700; color:#fff; background:#1b4f9c; border-color:#1b4f9c; } #acTot #ccAdd.on { background:#b4401a; border-color:#b4401a; }
   #ccDlg { position:fixed; inset:auto 20px 20px auto; margin:0; width:min(340px, 94vw); min-width:0; box-sizing:border-box; z-index:60; }
@@ -508,7 +509,7 @@
 
 <main>
   <div class="card" id="sheet">
-    <div class="sheet-head"><b id="sheetTitle"></b><span id="sheetSub"></span><button id="wkMulti" class="noprint" hidden title="고른 실들에 같은 공사·물품 하자보증을 한꺼번에 적습니다. 고르기를 풀려면 Esc 또는 빈 곳·다른 실을 그냥 누르기"></button><span id="acTot"></span></div>
+    <div class="sheet-head"><b id="sheetTitle"></b><span id="sheetSub"></span><button id="wkMulti" class="noprint" hidden title="고른 실들에 같은 공사·물품 하자보증을 한꺼번에 적습니다. 고르기를 풀려면 Esc 또는 빈 곳·다른 실을 그냥 누르기"></button><span id="acTot"></span><label id="ccOutBox" class="noprint" hidden title="건물 밖에 둔 CCTV 모두의 촬영 거리를 한꺼번에 바꿉니다">건물 밖 거리 <input type="range" id="ccOutR" min="4" max="60" step="1"><output id="ccOutO"></output></label></div>
     <div id="planwrap"><div id="planbox"><svg id="plan" xmlns="http://www.w3.org/2000/svg"></svg></div>
     <div id="legend"></div></div>
   </div>
@@ -1368,6 +1369,7 @@ function renderPlan() {
   // 층 하나 보기에서 납작한 건물(고등학교 본관 등)은 도면 상자가 너무 얇다 → 높이가 폭의 23%는 되도록 위아래에 같은 만큼 여유를 둔다(사용자 요청 2026-11-30)
   const padY = !site && !allView ? Math.max(0, (w * .23 - (h + 2.4)) / 2) : 0;
   if (view === 'cctv' && ro()) view = 'use';
+  $('ccOutBox').hidden = !(view === 'cctv' && ccEdit && !ro()); if (!$('ccOutBox').hidden && document.activeElement !== $('ccOutR')) { $('ccOutR').value = ccOutDef(); $('ccOutO').textContent = ccOutDef() + 'm'; }
   $('ccEditBtn').textContent = `📹 CCTV 수정하기: ${ccEdit ? '켬' : '끔'}`; $('ccEditBtn').classList.toggle('on', ccEdit);
   const svg = $('plan'); svg.classList.toggle('ccedit', view === 'cctv' && ccEdit && !site); svg.classList.toggle('ccplace', view === 'cctv' && !site && !!(ccPlace || ccMoving)); svg.setAttribute('viewBox', `${x0} ${(y0 - padY).toFixed(2)} ${w} ${(h + 2.4 + 2 * padY).toFixed(2)}`); fitPlan(); svg.classList.toggle('site', site); svg.innerHTML = h_; if (site) poseSite();
 }
@@ -2505,7 +2507,8 @@ const ccOutside = c => { const f = state.floors.find(f => f.bld === c.b && f.nam
 const ccHull = P => { const p = [...P].sort((a, b) => a[0] - b[0] || a[1] - b[1]), x = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], up = [];
   for (const q of p) { while (lo.length > 1 && x(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
   for (const q of p.reverse()) { while (up.length > 1 && x(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); } return lo.slice(0, -1).concat(up.slice(0, -1)); };
-const ccR = c => ccOutside(c) ? c.r * 2 : c.r;   // 건물 밖은 촬영 거리를 두 배로(사용자 요청 2026-11-30)
+const ccOutDef = () => +state.ccOutR || 16;   // 건물 밖 촬영 거리(한꺼번에) — 처음엔 건물 안(8m)의 두 배. 설정 → CCTV 수정하기를 켜면 도면 제목 옆에서 바꾼다(사용자 요청 2026-11-30)
+const ccR = c => ccOutside(c) ? ccOutDef() : c.r;
 const ccFanPts = (c, n = 18) => { const w = Math.min(c.w, 360), a0 = (c.a - w / 2) * Math.PI / 180, st = w * Math.PI / 180 / n, pts = [], r = ccR(c);
   for (let i = 0; i <= n; i++) pts.push([c.x + r * Math.cos(a0 + st * i), c.y + r * Math.sin(a0 + st * i)]); return w >= 360 ? pts : [[c.x, c.y], ...pts]; };
 let siteCams = [];
@@ -2547,6 +2550,8 @@ $('ccDel').onclick = () => { const c = ccCur(); if (!c || !confirm(`이 CCTV${c.
   state.cctv = state.cctv.filter(x => x !== c); log(`CCTV 삭제: ${c.b} ${c.f}${c.n ? ' ' + c.n : ''}`); $('ccDlg').close(); save(); };
 $('ccMv').onclick = () => { const c = ccCur(); if (!c) return; ccMoving = c.id; $('ccDlg').close(); ccMoving = c.id; render(); };
 $('ccDlg').addEventListener('close', () => { ccSel = null; render(); });
+$('ccOutR').addEventListener('input', () => { state.ccOutR = +$('ccOutR').value; $('ccOutO').textContent = state.ccOutR + 'm'; if (!ccRaf) ccRaf = requestAnimationFrame(() => { ccRaf = 0; render(); }); });
+$('ccOutR').addEventListener('change', () => { log(`건물 밖 CCTV 촬영 거리 ${state.ccOutR}m로`); save(); });
 $('ccEditBtn').onclick = () => { if (ro()) return; ccEdit = !ccEdit; ccPlace = false; ccMoving = null; if (!ccEdit && $('ccDlg').open) $('ccDlg').close();
   if (ccEdit && view !== 'cctv') view = 'cctv'; $('setMenu').open = false; render(); };
 // 방향 돌리기: 부채꼴 끝의 ○를 끌면 카메라에서 손가락(마우스) 쪽으로 방향이 바뀐다(1° 단위). 거리는 그대로(처음 8m)
