@@ -80,7 +80,7 @@
   .bar #stats .srow { display:flex; gap:0 16px; align-items:baseline; justify-content:flex-end; } .bar #stats .srow em { font-size:12px; }
   .bar #stats .stat { flex-direction:row; align-items:baseline; gap:4px; } .bar #stats .stat span { order:-1; font-size:11px; white-space:nowrap; }
   .bar #stats .stat b, .bar #stats.two .stat b { font-size:15px; line-height:1.25; } .bar #stats .stat b small { font-size:11px; margin-left:1px; }
-  .bar #gapLbl { margin-left:0; }
+  .bar #gapLbl { margin-left:0; } #syncState:empty { display:none; }   /* 둘째 줄: 보기 | 벽 편집 | 도면 크기 | 층 간격 — 모두 같은 간격(14px). 비어 있는 상태 글자는 자리를 차지하지 않게 */
   .stat.warn b { color:var(--warn); }
 
   main { padding:10px 20px 14px; }
@@ -273,7 +273,7 @@
   #reqList tr.done td { color:var(--sub); } #reqList tr.done .rt { text-decoration:line-through; } #reqList td.rt { white-space:pre-wrap; min-width:180px; }
   #reqList button { padding:1px 8px; font-size:12px; } #reqJump b { color:#b42318; } #syncState { margin-left:0; }
   /* 머리줄 오른쪽 위: 암호 입력 · 벽 편집 · 보수요청 · 하자보증 · 도면 인쇄 · 설정 순서(휴대폰은 보수요청·하자보증만 제목 옆, 나머지는 메뉴 안) */
-  @media not all and (pointer:coarse) and (max-width: 960px) { #grpL { order:2; margin-left:auto; } #reqJump { order:3; margin-left:-8px; } #scJump { order:3; margin-left:-8px; } #wkJump { order:3; margin-left:-8px; } .bar > .grp.push:not(#grpL) { order:4; margin-left:-8px; } }   /* 머리줄 간격(14px)을 묶음 안 간격(6px)에 맞춘다 */
+  @media not all and (pointer:coarse) and (max-width: 960px) { #grpL { order:2; margin-left:auto; } #reqJump { order:3; margin-left:-8px; } #scJump { order:3; margin-left:-8px; } #wkJump { order:3; margin-left:-8px; } .bar > .grp.push:not(#grpL):not(#gapLbl) { order:4; margin-left:-8px; } }   /* 머리줄 간격(14px)을 묶음 안 간격(6px)에 맞춘다 */
   .acs { grid-column:1 / -1; display:grid; gap:6px; padding:8px 0; border-block:1px solid var(--line); }
   .acs-head { display:flex; justify-content:space-between; align-items:center; font-size:12px; color:var(--sub); }
   .acs-head button { padding:2px 9px; font-size:12px; }
@@ -469,9 +469,9 @@
   <div class="bar noprint">
     <div class="seg"><button id="vUse">용도 보기</button><button id="vAc">에어컨 보기</button><button id="vFire" title="소방시설과 실별 대피 동선(비상대피도)">소방·안전</button><button id="vWork" title="공사했거나 물품을 들인 실을 하자보증 기간에 따라 칠합니다">하자보증</button><button id="vSch" title="고른 날짜에 사용일정이 있는 실을 칠합니다">일정 보기</button></div>
     <span id="syncState" class="hint"></span>
-    <span class="grp push" id="gapLbl" hidden><label class="zoom">층 간격 <input type="range" id="gapR" min="2" max="60" value="9"></label></span>
-    <label class="zoom" title="Ctrl을 누른 채 마우스 휠을 돌려도 됩니다. 크게 키운 도면은 오른쪽 단추로 끌어 옮깁니다. 휴대폰에서는 두 손가락으로 끌어 옮기고 벌리거나 오므려 크기를 바꿉니다.">도면 크기 <input type="range" id="zoom" min="10" max="300" value="100"></label>
     <label class="chk" id="editLbl" title="켜면 벽 자리를 눌러 벽을 허물거나 세울 수 있습니다"><input type="checkbox" id="edit"> 🧱 벽 편집</label>
+    <label class="zoom" title="Ctrl을 누른 채 마우스 휠을 돌려도 됩니다. 크게 키운 도면은 오른쪽 단추로 끌어 옮깁니다. 휴대폰에서는 두 손가락으로 끌어 옮기고 벌리거나 오므려 크기를 바꿉니다.">도면 크기 <input type="range" id="zoom" min="10" max="300" value="100"></label>
+    <span class="grp push" id="gapLbl" hidden><label class="zoom">층 간격 <input type="range" id="gapR" min="2" max="60" value="9"></label></span>
     <div class="stats" id="stats"></div>
   </div>
 </header>
