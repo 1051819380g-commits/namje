@@ -596,7 +596,7 @@
     <label>프로그램</label><div class="cc-ps" id="cc-ps"></div>
     <label for="cc-w">화각</label><div class="cc-rg"><input type="range" id="cc-w" min="20" max="360" step="5"><output id="cc-wo"></output></div>
   </div>
-  <p class="hint cc-tip">도면에서 카메라 점을 끌면 옮겨지고, 부채꼴 끝의 ○를 끌면 방향이 돌아갑니다.</p>
+  <p class="hint cc-tip">도면에서 카메라 점을 끌면 옮겨지고, 부채꼴 끝의 ○를 끌면 방향과 거리가 바뀝니다.</p>
   <div class="acts"><button type="button" id="ccDel" class="danger">삭제</button><button type="button" id="ccMv">위치 옮기기</button><button value="close" class="primary">닫기</button></div>
 </form></dialog>
 <dialog id="itDlg"><form method="dialog">
@@ -1334,7 +1334,8 @@ function poseSite() {
     const cam = to(c.x, c.y, hy), foot = to(c.x, c.y, T), fan = ccFanPts(c).map(([x, y]) => to(x, y, T)), F = v => v.map(n => n.toFixed(2)).join(' ');
     const k = camG[i].children, d = g.children; k[0].setAttribute('points', fan.map(F).join(' '));
     const hull = ccHull([cam, ...fan]); k[1].setAttribute('d', 'M' + hull.map(F).join('L') + 'Z');   // 카메라에서 땅의 촬영 범위까지를 반투명하게 채운다(사용자 요청 2026-11-30) k[2].setAttribute('d', `M${F(cam)}L${F(foot)}`);
-    d[0].setAttribute('transform', `translate(${F(cam)})`); if (d[1]) { d[1].setAttribute('x', cam[0].toFixed(2)); d[1].setAttribute('y', (cam[1] - 1.6).toFixed(2)); }
+    d[0].setAttribute('transform', `translate(${F(cam)})`); const tx = d[1] && d[1].tagName === 'text' ? d[1] : null; if (tx) { tx.setAttribute('x', cam[0].toFixed(2)); tx.setAttribute('y', (cam[1] - 1.6).toFixed(2)); }
+    const hd = g.querySelector('circle.ccH'); if (hd) { const rr = ccR(c), ar = c.a * Math.PI / 180, tip = to(c.x + rr * Math.cos(ar), c.y + rr * Math.sin(ar), T); hd.setAttribute('cx', tip[0].toFixed(2)); hd.setAttribute('cy', tip[1].toFixed(2)); }
   });
   svg.querySelectorAll('#sEvac polyline').forEach((pl, i) => pl.setAttribute('points', siteEv[i].map(([x, y]) => { const [sx, sy] = turn([1, 0, 0, 1, 0, 0], x, y); return sx.toFixed(2) + ',' + (S * sy + T).toFixed(2); }).join(' ')));   // 바깥 대피 동선은 운동장과 같은 높이(건물에 가려진다)
   const labels = [...svg.querySelectorAll('#sLab text')].filter(t => labOf[t.dataset.b]).map(t => ({ t, x: labOf[t.dataset.b][0], y: labOf[t.dataset.b][1] - 1.5, w: textW(t.dataset.b) * 4 }));
@@ -1357,7 +1358,7 @@ function renderPlan() {
     siteCams = view === 'cctv' && !ro() ? (state.cctv || []).filter(c => SITE[c.b] && (siteLv == null || c.f === siteLv) && ccOutside(c)) : [];
     // 촬영 범위(땅 위 부채꼴·카메라에서 내려오는 면)는 땅 바로 위 겹에 그려 건물이 앞을 가리게 한다 → 범위가 건물을 덮지 않는다(사용자 요청 2026-11-30). 카메라 점·이름만 맨 위에
     if (siteCams.length) { h_ = h_.replace('<g id="sGate">', () => `<g id="sCamG">${siteCams.map(c => { const col = CC_COL[c.p || 0]; return `<g class="ccv out"><polygon class="fan" fill="${col}" stroke="${col}"/><path class="ray" fill="${col}"/><path class="pole"/></g>`; }).join('')}</g><g id="sGate">`);
-      h_ += `<g id="sCam">${siteCams.map(c => { const col = CC_COL[c.p || 0]; return `<g class="ccv out"><g class="cam"><title>CCTV${c.n ? ' ' + esc(c.n) : ''} · ${esc(ccProg()[c.p || 0])} · 건물 밖 ${esc(c.f)} 높이</title><circle r=".75" fill="${col}"/></g>${c.n ? `<text font-size="1.6" fill="${col}">${esc(c.n)}</text>` : ''}</g>`; }).join('')}</g>`; }
+      h_ += `<g id="sCam">${siteCams.map(c => { const col = CC_COL[c.p || 0]; return `<g class="ccv out"><g class="cam"><title>CCTV${c.n ? ' ' + esc(c.n) : ''} · ${esc(ccProg()[c.p || 0])} · 건물 밖 ${esc(c.f)} 높이</title><circle r=".75" fill="${col}"/></g>${c.n ? `<text font-size="1.6" fill="${col}">${esc(c.n)}</text>` : ''}${ccEdit && c.w < 360 ? `<circle class="ccH" data-csh="${c.id}" r="1" stroke="${col}"><title>끌어서 방향·거리 바꾸기</title></circle>` : ''}</g>`; }).join('')}</g>`; }
     siteEv = view === 'fire' && (siteLv == null || siteLv === '1층') ? siteEvac() : [];
     if (siteEv.length) h_ = h_.replace('<g id="sOver">', () => `<g id="sEvac"><defs><marker id="evB" viewBox="0 0 6 6" refX="5.2" refY="3" markerWidth="3.2" markerHeight="3.2" orient="auto"><path d="M0 .6L6 3L0 5.4z" fill="#e0201b"/></marker></defs>${siteEv.map(() => '<polyline class="evac out" marker-end="url(#evB)"/>').join('')}</g><g id="sOver">`);
   } else for (const d of ds) {
@@ -2525,7 +2526,7 @@ const ccHull = P => { const p = [...P].sort((a, b) => a[0] - b[0] || a[1] - b[1]
   for (const q of p) { while (lo.length > 1 && x(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
   for (const q of p.reverse()) { while (up.length > 1 && x(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); } return lo.slice(0, -1).concat(up.slice(0, -1)); };
 const ccOutDef = () => +state.ccOutR || 16;   // 건물 밖 촬영 거리(한꺼번에) — 처음엔 건물 안(8m)의 두 배. 설정 → CCTV 수정하기를 켜면 도면 제목 옆에서 바꾼다(사용자 요청 2026-11-30)
-const ccR = c => ccOutside(c) ? ccOutDef() : c.r;
+const ccR = c => ccOutside(c) ? (+c.ro || ccOutDef()) : c.r;   // 건물 밖: 카메라마다 정한 거리(c.ro)가 있으면 그것, 없으면 한꺼번에 정한 거리
 const ccFanPts = (c, n = 18) => { const w = Math.min(c.w, 360), a0 = (c.a - w / 2) * Math.PI / 180, st = w * Math.PI / 180 / n, pts = [], r = ccR(c);
   for (let i = 0; i <= n; i++) pts.push([c.x + r * Math.cos(a0 + st * i), c.y + r * Math.sin(a0 + st * i)]); return w >= 360 ? pts : [[c.x, c.y], ...pts]; };
 let siteCams = [];
@@ -2567,7 +2568,7 @@ $('ccDel').onclick = () => { const c = ccCur(); if (!c || !confirm(`이 CCTV${c.
   state.cctv = state.cctv.filter(x => x !== c); log(`CCTV 삭제: ${c.b} ${c.f}${c.n ? ' ' + c.n : ''}`); $('ccDlg').close(); save(); };
 $('ccMv').onclick = () => { const c = ccCur(); if (!c) return; ccMoving = c.id; $('ccDlg').close(); ccMoving = c.id; render(); };
 $('ccDlg').addEventListener('close', () => { ccSel = null; render(); });
-$('ccOutR').addEventListener('input', () => { state.ccOutR = +$('ccOutR').value; $('ccOutO').textContent = state.ccOutR + 'm'; if (!ccRaf) ccRaf = requestAnimationFrame(() => { ccRaf = 0; render(); }); });
+$('ccOutR').addEventListener('input', () => { state.ccOutR = +$('ccOutR').value; for (const c of state.cctv || []) if (c.ro && ccOutside(c)) delete c.ro; /* 한꺼번에 바꾸면 카메라마다 정한 거리도 이 값으로 */ $('ccOutO').textContent = state.ccOutR + 'm'; if (!ccRaf) ccRaf = requestAnimationFrame(() => { ccRaf = 0; render(); }); });
 $('ccOutR').addEventListener('change', () => { log(`건물 밖 CCTV 촬영 거리 ${state.ccOutR}m로`); save(); });
 $('ccEditBtn').onclick = () => { if (ro()) return; ccEdit = !ccEdit; ccPlace = false; ccMoving = null; if (!ccEdit && $('ccDlg').open) $('ccDlg').close();
   if (ccEdit && view !== 'cctv') view = 'cctv'; $('setMenu').open = false; render(); };
@@ -2595,7 +2596,10 @@ $('ccList').onclick = e => {
 // 방향 돌리기: 부채꼴 끝의 ○를 끌면 카메라에서 손가락(마우스) 쪽으로 방향이 바뀐다(1° 단위). 거리는 그대로(처음 8m)
 let ccDrag = null, ccDragged = false, ccRaf = 0;
 // 카메라 점을 끌면 자리를 옮긴다(사용자 요청 2026-11-30). 건물 전체 층 보기에서는 다른 층으로도 옮겨진다. 끌지 않고 떼면 설정 창을 연다
-$('plan').addEventListener('pointerdown', e => { if (!ccEdit || view !== 'cctv' || ro() || site || ccPlace || ccMoving || e.button > 0) return;
+$('plan').addEventListener('pointerdown', e => { if (!ccEdit || view !== 'cctv' || ro() || ccPlace || ccMoving || e.button > 0) return;
+  if (site) {   // 전체 배치: 건물 밖 카메라의 땅 위 손잡이만 — 끌면 그 카메라의 방향·거리가 바뀐다(사용자 요청 2026-11-30)
+    let sh = e.target.closest('[data-csh]'); if (!sh) { let b = null; for (const x of $('plan').querySelectorAll('circle.ccH[data-csh]')) { const r = x.getBoundingClientRect(), d = Math.hypot(r.left + r.width / 2 - e.clientX, r.top + r.height / 2 - e.clientY); if (d < 18 && (!b || d < b.d)) b = { x, d }; } sh = b && b.x; }
+    if (!sh) return; e.preventDefault(); e.stopPropagation(); ccDrag = { id: sh.dataset.csh, kind: 'site', x0: e.clientX, y0: e.clientY, moved: false }; ccSel = ccDrag.id; return; }
   let h = e.target.closest('[data-cch]'), m = !h && e.target.closest('[data-cc]');
   if (!h && !m) { const near = sel => { let b = null; for (const x of $('plan').querySelectorAll(sel)) { const r = x.getBoundingClientRect(), d = Math.hypot(r.left + r.width / 2 - e.clientX, r.top + r.height / 2 - e.clientY); if (d < 18 && (!b || d < b.d)) b = { x, d }; } return b && b.x; };
     h = near('circle.ccH'); m = !h && near('.cam'); }   // 점이 작아도(휴대폰) 손가락 근처(18px)면 잡는다 — 브라우저가 터치를 옆 실로 보정하는 경우도 막는다
@@ -2604,12 +2608,19 @@ $('plan').addEventListener('pointerdown', e => { if (!ccEdit || view !== 'cctv' 
   ccDrag = { id: h ? h.dataset.cch : m.dataset.cc, fi: g.dataset.fl, kind: h ? 'rot' : 'mv', x0: e.clientX, y0: e.clientY, moved: false }; ccSel = ccDrag.id; }, true);
 addEventListener('pointermove', e => { if (!ccDrag) return; const c = (state.cctv || []).find(c => c.id === ccDrag.id); if (!c) return;
   if (!ccDrag.moved && Math.hypot(e.clientX - ccDrag.x0, e.clientY - ccDrag.y0) < 4) return; e.preventDefault(); ccDrag.moved = true;
-  if (ccDrag.kind === 'rot') { const g = $('plan').querySelector(`g[data-fl="${ccDrag.fi}"]`); if (!g) return; const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(g.getScreenCTM().inverse());
-    c.a = (Math.round(Math.atan2(p.y - c.y, p.x - c.x) * 180 / Math.PI) + 360) % 360; }
+  // 손잡이를 끌면 방향과 거리가 함께 바뀐다(카메라에서 손잡이까지 = 거리, 사용자 요청 2026-11-30)
+  const aim = (x, y) => { c.a = (Math.round(Math.atan2(y - c.y, x - c.x) * 180 / Math.PI) + 360) % 360; const d = Math.round(Math.hypot(x - c.x, y - c.y));
+    if (ccOutside(c)) c.ro = Math.max(2, Math.min(80, d)); else c.r = Math.max(2, Math.min(40, d)); };
+  if (ccDrag.kind === 'rot') { const g = $('plan').querySelector(`g[data-fl="${ccDrag.fi}"]`); if (!g) return; const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(g.getScreenCTM().inverse()); aim(p.x, p.y); }
+  else if (ccDrag.kind === 'site') { const M = SITE[c.b]; if (!M) return; const q = new DOMPoint(e.clientX, e.clientY).matrixTransform($('plan').getScreenCTM().inverse());
+    // 화면 → 땅 위 대지 좌표 → 그 건물의 층 좌표(poseSite의 거꾸로: 눕힌 것 펴기 → 돌린 것 되돌리기 → 건물 자리 행렬의 역)
+    const S = tilt, T = 1.2 * Math.sqrt(1 - S * S) / 0.866, C = [-180, -130], th = rotDeg * Math.PI / 180, dx = q.x - C[0], dy = (q.y - T) / S - C[1];
+    const ux = C[0] + dx * Math.cos(th) + dy * Math.sin(th), uy = C[1] - dx * Math.sin(th) + dy * Math.cos(th), det = M[0] * M[3] - M[1] * M[2];
+    aim((M[3] * (ux - M[4]) - M[2] * (uy - M[5])) / det, (-M[1] * (ux - M[4]) + M[0] * (uy - M[5])) / det); }
   else { const pt = ccPoint(e); if (!pt) return; const f = state.floors[pt.fi]; Object.assign(c, { b: f.bld, f: f.name, x: pt.x, y: pt.y }); }
   if (!ccRaf) ccRaf = requestAnimationFrame(() => { ccRaf = 0; render(); }); }, { passive: false });
 addEventListener('pointerup', () => { if (!ccDrag) return; const d = ccDrag; ccDrag = null; ccDragged = true; setTimeout(() => { ccDragged = false; }, 50);
-  if (d.moved) { save(); if ($('ccDlg').open) { const c = ccCur(); if (c) $('ccWhere').textContent = `${c.b} ${c.f}`; } render(); } else ccOpen(d.id); });
+  if (d.moved) { save(); if ($('ccDlg').open) { const c = ccCur(); if (c) $('ccWhere').textContent = `${c.b} ${c.f}`; } render(); } else if (d.kind !== 'site') ccOpen(d.id); else render(); });
 addEventListener('pointercancel', () => { if (ccDrag) { ccDrag = null; render(); } });
 $('acTot').addEventListener('click', e => {
   if (e.target.closest('#ccAdd')) { ccPlace = !ccPlace; ccMoving = null; if ($('ccDlg').open) $('ccDlg').close(); return render(); }
