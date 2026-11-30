@@ -1315,12 +1315,13 @@ function poseSite() {
     g.children[1].setAttribute('cx', sx.toFixed(2)); g.children[1].setAttribute('cy', y.toFixed(2)); g.children[2].setAttribute('x', sx.toFixed(2)); g.children[2].setAttribute('y', (y - 2.6).toFixed(2));
     if (g.children[3]) { g.children[3].setAttribute('x', sx.toFixed(2)); g.children[3].setAttribute('y', (y + 4.6).toFixed(2)); }   // 차량 진입 표시는 점 아래
   });
+  const camG = [...svg.querySelectorAll('#sCamG .ccv')];
   svg.querySelectorAll('#sCam .ccv').forEach((g, i) => {   // 카메라는 그 층 바닥판 윗면 높이, 촬영 범위(부채꼴)는 땅 높이 → 위에서 땅을 비스듬히 내려찍는 모습
     const c = siteCams[i]; if (!c) return; const M = SITE[c.b], hy = -lvOf(c.f) * gap - 1.2 * V, to = (x, y, oy) => { const [sx, sy] = turn(M, x, y); R = Math.max(R, Math.hypot(sx - C[0], sy - C[1])); return [sx, S * sy + oy]; };
     const cam = to(c.x, c.y, hy), foot = to(c.x, c.y, T), fan = ccFanPts(c).map(([x, y]) => to(x, y, T)), F = v => v.map(n => n.toFixed(2)).join(' ');
-    const k = g.children; k[0].setAttribute('points', fan.map(F).join(' '));
+    const k = camG[i].children, d = g.children; k[0].setAttribute('points', fan.map(F).join(' '));
     const hull = ccHull([cam, ...fan]); k[1].setAttribute('d', 'M' + hull.map(F).join('L') + 'Z');   // 카메라에서 땅의 촬영 범위까지를 반투명하게 채운다(사용자 요청 2026-11-30) k[2].setAttribute('d', `M${F(cam)}L${F(foot)}`);
-    k[3].setAttribute('transform', `translate(${F(cam)})`); if (k[4]) { k[4].setAttribute('x', cam[0].toFixed(2)); k[4].setAttribute('y', (cam[1] - 1.6).toFixed(2)); }
+    d[0].setAttribute('transform', `translate(${F(cam)})`); if (d[1]) { d[1].setAttribute('x', cam[0].toFixed(2)); d[1].setAttribute('y', (cam[1] - 1.6).toFixed(2)); }
   });
   svg.querySelectorAll('#sEvac polyline').forEach((pl, i) => pl.setAttribute('points', siteEv[i].map(([x, y]) => { const [sx, sy] = turn([1, 0, 0, 1, 0, 0], x, y); return sx.toFixed(2) + ',' + (S * sy + T).toFixed(2); }).join(' ')));   // 바깥 대피 동선은 운동장과 같은 높이(건물에 가려진다)
   const labels = [...svg.querySelectorAll('#sLab text')].filter(t => labOf[t.dataset.b]).map(t => ({ t, x: labOf[t.dataset.b][0], y: labOf[t.dataset.b][1] - 1.5, w: textW(t.dataset.b) * 4 }));
@@ -1341,7 +1342,9 @@ function renderPlan() {
     h_ = `<g id="sUnder">${its.filter(d => lv(state.floors[d.i].name) < 0).map(one).join('')}</g><g id="sGround">${GROUND.map(([name]) => `<polygon class="ground"/><text class="gnd" font-size="3">${esc(name)}</text>`).join('')}</g><g id="sGate">${GATES.map(([name, , , car]) => `<g class="gate${car ? ' car' : ''}"><title>${esc(name)}${car ? ' — 차량 진입 가능' : ''}</title><circle r="1.6"/><text font-size="3.2">${esc(name)}</text>${car ? '<text class="carl" font-size="2.6">🚗 차량 진입</text>' : ''}</g>`).join('')}</g>`
       + `<g id="sOver">${its.filter(d => lv(state.floors[d.i].name) >= 0).map(one).join('')}</g><g id="sLab">${Object.keys(SITE).filter(b => ![B5, B6, B8].includes(b)).map(b => `<text class="flr${school(b) === 'ms' ? ' ms' : ''}" data-b="${esc(b)}" font-size="4">${esc(b)}</text>`).join('')}</g>`;
     siteCams = view === 'cctv' && !ro() ? (state.cctv || []).filter(c => SITE[c.b] && (siteLv == null || c.f === siteLv) && ccOutside(c)) : [];
-    if (siteCams.length) h_ += `<g id="sCam">${siteCams.map(c => { const col = CC_COL[c.p || 0]; return `<g class="ccv out"><polygon class="fan" fill="${col}" stroke="${col}"/><path class="ray" fill="${col}"/><path class="pole"/><g class="cam"><title>CCTV${c.n ? ' ' + esc(c.n) : ''} · ${esc(ccProg()[c.p || 0])} · 건물 밖 ${esc(c.f)} 높이</title><circle r=".75" fill="${col}"/></g>${c.n ? `<text font-size="1.6" fill="${col}">${esc(c.n)}</text>` : ''}</g>`; }).join('')}</g>`;
+    // 촬영 범위(땅 위 부채꼴·카메라에서 내려오는 면)는 땅 바로 위 겹에 그려 건물이 앞을 가리게 한다 → 범위가 건물을 덮지 않는다(사용자 요청 2026-11-30). 카메라 점·이름만 맨 위에
+    if (siteCams.length) { h_ = h_.replace('<g id="sGate">', () => `<g id="sCamG">${siteCams.map(c => { const col = CC_COL[c.p || 0]; return `<g class="ccv out"><polygon class="fan" fill="${col}" stroke="${col}"/><path class="ray" fill="${col}"/><path class="pole"/></g>`; }).join('')}</g><g id="sGate">`);
+      h_ += `<g id="sCam">${siteCams.map(c => { const col = CC_COL[c.p || 0]; return `<g class="ccv out"><g class="cam"><title>CCTV${c.n ? ' ' + esc(c.n) : ''} · ${esc(ccProg()[c.p || 0])} · 건물 밖 ${esc(c.f)} 높이</title><circle r=".75" fill="${col}"/></g>${c.n ? `<text font-size="1.6" fill="${col}">${esc(c.n)}</text>` : ''}</g>`; }).join('')}</g>`; }
     siteEv = view === 'fire' && (siteLv == null || siteLv === '1층') ? siteEvac() : [];
     if (siteEv.length) h_ = h_.replace('<g id="sOver">', () => `<g id="sEvac"><defs><marker id="evB" viewBox="0 0 6 6" refX="5.2" refY="3" markerWidth="3.2" markerHeight="3.2" orient="auto"><path d="M0 .6L6 3L0 5.4z" fill="#e0201b"/></marker></defs>${siteEv.map(() => '<polyline class="evac out" marker-end="url(#evB)"/>').join('')}</g><g id="sOver">`);
   } else for (const d of ds) {
