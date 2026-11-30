@@ -442,6 +442,7 @@
     header.open .bar > .grp.push > * { width:100%; box-sizing:border-box; justify-content:center; text-align:center; margin:0; }
     header.open .bar > .grp.push > [hidden], header.open .bar > .grp.push > input[type=file] { display:none; }
     #setMenu summary { display:block; text-align:center; }
+    .set-box { left:auto !important; right:0 !important; max-width:calc(100vw - 16px); max-height:calc(100dvh - 120px); overflow-y:auto; }   /* ⚙ 단추가 오른쪽 끝에 있으니 메뉴도 오른쪽에 맞춰 화면 밖으로 안 튀게 */ .set-box button { white-space:normal; }
     /* 휴대폰(사용자 요청 2026-11-30): 메뉴 단추를 없애고 그 자리에 암호 단추. 행정실은 ⚙(설정)도 첫 줄에. 보기 탭·합계는 늘 보이고, 도면 크기·층 간격 막대(두 손가락으로 대신)·벽 편집은 숨긴다 */
     #menuBtn { display:none !important; }
     header .bar > .brand { order:0; } #reqJump { order:1; } #scJump { order:2; } #wkJump { order:3; } header .bar > #grpL { order:4; } header .bar > .grp.push:not(#grpL) { order:5; } header .bar > .tabrow { order:10; }
