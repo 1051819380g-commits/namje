@@ -223,7 +223,7 @@
   dialog :is(input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]), select, textarea):hover { border-color:var(--line-strong); }
   dialog :is(input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]), select, textarea):focus { outline:none; border-color:#6f95d6; background:var(--surface); box-shadow:0 0 0 3px rgba(59,111,209,.15); }
   dialog .acts button, .req-form .rb button, #wkNew button { padding:7px 16px; border-radius:8px; }
-  #pwDlg #pwIn { width:100%; margin-top:10px; } #doneDlg #doneDate { flex:1; } #wkDlg .wkf label { font-weight:600; }
+  #pwDlg #pwIn { width:100%; margin-top:10px; ime-mode:disabled; } #doneDlg #doneDate { flex:1; } #wkDlg .wkf label { font-weight:600; }
   /* 보수요청·하자보증 목록: 표 대신 카드 줄(인쇄는 표 그대로) */
   #reqDlg, #wkList { width:min(640px, calc(100vw - 48px)) !important; }
   #reqDlg #reqList .scroll, #wkList #wkRows .scroll { border:0; overflow:visible; max-height:none; }
@@ -505,7 +505,7 @@
 <dialog id="pwDlg"><form method="dialog">
   <h2>🔑 암호 입력</h2>
   <p class="hint" id="pwNow"></p>
-  <input type="password" id="pwIn" autocomplete="off" placeholder="암호" aria-label="암호">
+  <input type="password" id="pwIn" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="en" placeholder="암호 (영문·숫자, 한/영 상관없이)" aria-label="암호">
   <label class="chk"><input type="checkbox" id="pwShow"> 암호 보기</label>
   <div class="acts"><button type="button" id="pwClear" title="암호를 지우고 배치도만 봅니다(함께 쓰는 PC에서 쓴 뒤 누르세요)">암호 지우기</button><button value="cancel" formnovalidate>취소</button><button value="ok" class="primary">확인</button></div>
 </form></dialog>
@@ -1810,10 +1810,21 @@ function askPw() {
   $('pwNow').textContent = role === 'admin' ? '지금: 행정실 권한' : role === 'teacher' ? '지금: 교원 권한' : pw ? '지금 암호로는 자료를 받지 못했습니다' : '지금: 암호 없음 (배치도만 보기)';
   $('pwDlg').returnValue = ''; $('pwDlg').showModal(); i.focus();
 }
+// 암호는 영문·숫자만 — 한글 상태로 쳐도 같은 자판 자리의 영문으로 바꿔 넣는다(두벌식, 사용자 요청 2026-11-30). 예: '가' → 'rk', 'ㄲ' → 'R'
+const KO_KEY = { 'ㅂ': 'q', 'ㅈ': 'w', 'ㄷ': 'e', 'ㄱ': 'r', 'ㅅ': 't', 'ㅛ': 'y', 'ㅕ': 'u', 'ㅑ': 'i', 'ㅐ': 'o', 'ㅔ': 'p', 'ㅁ': 'a', 'ㄴ': 's', 'ㅇ': 'd', 'ㄹ': 'f', 'ㅎ': 'g', 'ㅗ': 'h', 'ㅓ': 'j', 'ㅏ': 'k', 'ㅣ': 'l', 'ㅋ': 'z', 'ㅌ': 'x', 'ㅊ': 'c', 'ㅍ': 'v', 'ㅠ': 'b', 'ㅜ': 'n', 'ㅡ': 'm',
+  'ㅃ': 'Q', 'ㅉ': 'W', 'ㄸ': 'E', 'ㄲ': 'R', 'ㅆ': 'T', 'ㅒ': 'O', 'ㅖ': 'P', 'ㅘ': 'hk', 'ㅙ': 'ho', 'ㅚ': 'hl', 'ㅝ': 'nj', 'ㅞ': 'np', 'ㅟ': 'nl', 'ㅢ': 'ml',
+  'ㄳ': 'rt', 'ㄵ': 'sw', 'ㄶ': 'sg', 'ㄺ': 'fr', 'ㄻ': 'fa', 'ㄼ': 'fq', 'ㄽ': 'ft', 'ㄾ': 'fx', 'ㄿ': 'fv', 'ㅀ': 'fg', 'ㅄ': 'qt' };
+const KO_CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ', KO_JUNG = 'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ', KO_JONG = ' ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ';
+const koToEn = t => [...t].map(ch => { const c = ch.charCodeAt(0) - 0xAC00;
+  if (c >= 0 && c < 11172) return KO_KEY[KO_CHO[Math.floor(c / 588)]] + KO_KEY[KO_JUNG[Math.floor(c % 588 / 28)]] + (c % 28 ? KO_KEY[KO_JONG[c % 28]] : '');
+  return KO_KEY[ch] ?? ch; }).join('');
+const pwFix = el => { const v = koToEn(el.value); if (v !== el.value) { el.value = v; try { el.setSelectionRange(v.length, v.length); } catch (e) {} } };
+$('pwIn').addEventListener('input', e => { if (!e.isComposing) pwFix(e.target); });
+$('pwIn').addEventListener('compositionend', e => setTimeout(() => pwFix(e.target)));   // 한글 조합이 끝난 뒤에 바꾼다(조합 중에 바꾸면 글자가 꼬인다)
 $('pwShow').onchange = () => { $('pwIn').type = $('pwShow').checked ? 'text' : 'password'; };
 $('pwClear').onclick = () => $('pwDlg').close('clear');
 $('pwDlg').onclick = e => { if (e.target === $('pwDlg')) $('pwDlg').close('cancel'); };   // 창 바깥(어두운 곳)을 누르면 닫기
-$('pwDlg').onclose = () => { const how = $('pwDlg').returnValue, t = $('pwIn').value.trim(); $('pwIn').value = '';
+$('pwDlg').onclose = () => { const how = $('pwDlg').returnValue, t = koToEn($('pwIn').value.trim()); $('pwIn').value = '';
   if (how === 'clear') { pw = ''; pwTry = []; lsv(KEY + '-pw', ''); return pwChanged(); }
   if (how !== 'ok' || !t) return; if (!KEYOK.test(t)) return alert('암호는 영문·숫자만 씁니다.');
   // 대소문자를 가리지 않고 넣을 수 있게: 대문자로 바꾼 것부터 찾아 보고, 없으면 넣은 그대로, 소문자 순으로 찾는다(사용자 요청 — 암호는 대문자로 정해 두는 것을 권한다)
@@ -1964,7 +1975,7 @@ if (DB) {
 }
 // 설정: 교원 암호 정하기(Firebase 규칙에 넣은 교원 암호와 같아야 한다)
 $('tpwBtn').onclick = () => { if (ro()) return;
-  const v = (prompt('교원 암호를 넣으세요. Firebase 규칙에 넣은 교원 암호와 같아야 합니다.\n정하면 보수요청과 교원용 도면이 그 암호 자리에 저장됩니다.', state.tpw || '') || '').trim(); if (!v || v === state.tpw) return;
+  let v = (prompt('교원 암호를 넣으세요. Firebase 규칙에 넣은 교원 암호와 같아야 합니다.\n정하면 보수요청과 교원용 도면이 그 암호 자리에 저장됩니다.', state.tpw || '') || '').trim(); v = koToEn(v); if (!v || v === state.tpw) return;
   if (!KEYOK.test(v)) return alert('암호는 영문·숫자만 씁니다.'); if (v === pw) return alert('교원 암호는 행정실 암호와 달라야 합니다.');
   applyRemote(); state.tpw = v; mainSent = ''; listenReq(); save(); render(); };
 // 설정: 백업에서 되돌리기. 되돌리기 직전 상태도 pre-… 이름으로 남긴다.
