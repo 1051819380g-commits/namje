@@ -223,7 +223,7 @@
   dialog :is(input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]), select, textarea):hover { border-color:var(--line-strong); }
   dialog :is(input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]), select, textarea):focus { outline:none; border-color:#6f95d6; background:var(--surface); box-shadow:0 0 0 3px rgba(59,111,209,.15); }
   dialog .acts button, .req-form .rb button, #wkNew button { padding:7px 16px; border-radius:8px; }
-  #pwDlg #pwIn { width:100%; margin-top:10px; ime-mode:disabled; } #pwDlg .pwerr { margin:-2px 0 8px; color:#c62828; font-size:13px; font-weight:600; } #pwDlg #pwIn.bad { border-color:#e57373; background:#fff5f5; } #doneDlg #doneDate { flex:1; } #wkDlg .wkf label { font-weight:600; }
+  #pwDlg #pwIn { width:100%; margin-top:10px; ime-mode:disabled; } #pwDlg .pwerr { margin:-2px 0 8px; color:#c62828; font-size:13px; font-weight:600; } #pwDlg .pwerr.wait { color:var(--sub); font-weight:500; } #pwDlg #pwIn.bad { border-color:#e57373; background:#fff5f5; } #doneDlg #doneDate { flex:1; } #wkDlg .wkf label { font-weight:600; }
   /* 보수요청·하자보증 목록: 표 대신 카드 줄(인쇄는 표 그대로) */
   #reqDlg, #wkList { width:min(640px, calc(100vw - 48px)) !important; }
   #reqDlg #reqList .scroll, #wkList #wkRows .scroll { border:0; overflow:visible; max-height:none; }
@@ -1815,7 +1815,7 @@ const typing = () => $('panel').contains(document.activeElement) && /INPUT|TEXTA
 function askPw() {
   const i = $('pwIn'); i.value = ''; i.type = 'password'; $('pwShow').checked = false; $('pwClear').hidden = !pw;
   $('pwNow').textContent = role === 'admin' ? '지금: 행정실 권한' : role === 'teacher' ? '지금: 교원 권한' : pw ? '지금 암호로는 자료를 받지 못했습니다' : '지금: 암호 없음 (배치도만 보기)';
-  $('pwErr').hidden = true; i.classList.remove('bad'); $('pwDlg').returnValue = ''; $('pwDlg').showModal(); i.focus();
+  $('pwErr').hidden = true; $('pwErr').classList.remove('wait'); i.classList.remove('bad'); $('pwDlg').returnValue = ''; $('pwDlg').showModal(); i.focus();
 }
 // 암호가 틀리면 창을 다시 띄워 그 자리에서 알린다(넣었던 글자는 남겨 두어 고쳐 쓸 수 있게 — 사용자 요청 2026-11-30)
 let pwAsk = '';
@@ -1831,7 +1831,22 @@ const koToEn = t => [...t].map(ch => { const c = ch.charCodeAt(0) - 0xAC00;
 const pwFix = el => { const v = koToEn(el.value); if (v !== el.value) { el.value = v; try { el.setSelectionRange(v.length, v.length); } catch (e) {} } };
 $('pwIn').addEventListener('input', e => { if (!e.isComposing) pwFix(e.target); });
 $('pwIn').addEventListener('compositionend', e => setTimeout(() => pwFix(e.target)));
-$('pwIn').addEventListener('keydown', e => { if (e.key !== 'Enter') return; e.preventDefault(); setTimeout(() => { pwFix($('pwIn')); $('pwDlg').close('ok'); }); });   // 엔터 = 입력(폼의 첫 단추인 '취소'로 닫히던 것, 사용자 요청 2026-11-30)   // 한글 조합이 끝난 뒤에 바꾼다(조합 중에 바꾸면 글자가 꼬인다)
+$('pwIn').addEventListener('keydown', e => { if (e.key !== 'Enter') return; e.preventDefault(); setTimeout(pwCheck); });
+$('pwDlg').querySelector('form').addEventListener('submit', e => { if (e.submitter && e.submitter.value === 'ok') { e.preventDefault(); pwCheck(); } });
+// 확인을 누르면 창을 닫기 전에 그 암호 자리에 자료가 있는지 먼저 본다 — 틀리면 창을 그대로 두고 바로 알린다(사용자 요청 2026-11-30)
+let pwChecking = false;
+async function pwCheck() {
+  if (pwChecking) return; const i = $('pwIn'); pwFix(i); const t = i.value.trim(), err = $('pwErr'), ok = $('pwDlg').querySelector('button[value=ok]');
+  const show = (m, bad) => { err.textContent = m; err.hidden = !m; err.classList.toggle('wait', !bad); i.classList.toggle('bad', !!bad); };
+  if (!t) return show('암호를 넣어 주세요.', 1); if (!KEYOK.test(t)) return show('암호는 영문·숫자만 씁니다.', 1);
+  if (!DB) return $('pwDlg').close('ok');
+  pwChecking = true; ok.disabled = true; show('확인 중…');
+  try { for (const c of [...new Set([t.toUpperCase(), t, t.toLowerCase()])]) for (const kind of ['sec', 'pub']) {
+      const r = await fetch(`${DB}/${kind}/${encodeURIComponent(c)}.json?shallow=true`); if (r.ok && await r.json()) { show(''); return $('pwDlg').close('ok'); } }
+    show('암호가 틀렸습니다 — 다시 넣어 주세요.', 1); i.select(); }
+  catch (e) { show(''); $('pwDlg').close('ok'); }   // 확인 자체가 안 되면(연결 문제) 예전처럼 닫고 잇기를 시도한다
+  finally { pwChecking = false; ok.disabled = false; }
+}   // 엔터 = 입력(폼의 첫 단추인 '취소'로 닫히던 것, 사용자 요청 2026-11-30)   // 한글 조합이 끝난 뒤에 바꾼다(조합 중에 바꾸면 글자가 꼬인다)
 $('pwShow').onchange = () => { $('pwIn').type = $('pwShow').checked ? 'text' : 'password'; };
 $('pwClear').onclick = () => $('pwDlg').close('clear');
 $('pwDlg').onclick = e => { if (e.target === $('pwDlg')) $('pwDlg').close('cancel'); };   // 창 바깥(어두운 곳)을 누르면 닫기
