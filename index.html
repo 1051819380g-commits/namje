@@ -223,7 +223,7 @@
   dialog :is(input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]), select, textarea):hover { border-color:var(--line-strong); }
   dialog :is(input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range]), select, textarea):focus { outline:none; border-color:#6f95d6; background:var(--surface); box-shadow:0 0 0 3px rgba(59,111,209,.15); }
   dialog .acts button, .req-form .rb button, #wkNew button { padding:7px 16px; border-radius:8px; }
-  #pwDlg #pwIn { width:100%; margin-top:10px; ime-mode:disabled; } #doneDlg #doneDate { flex:1; } #wkDlg .wkf label { font-weight:600; }
+  #pwDlg #pwIn { width:100%; margin-top:10px; ime-mode:disabled; } #pwDlg .pwerr { margin:-2px 0 8px; color:#c62828; font-size:13px; font-weight:600; } #pwDlg #pwIn.bad { border-color:#e57373; background:#fff5f5; } #doneDlg #doneDate { flex:1; } #wkDlg .wkf label { font-weight:600; }
   /* 보수요청·하자보증 목록: 표 대신 카드 줄(인쇄는 표 그대로) */
   #reqDlg, #wkList { width:min(640px, calc(100vw - 48px)) !important; }
   #reqDlg #reqList .scroll, #wkList #wkRows .scroll { border:0; overflow:visible; max-height:none; }
@@ -348,7 +348,7 @@
   #plan.moving .top text, #plan.moving .col, #plan.moving .door, #plan.moving .hit { display:none; }   /* 끌어서 돌리는 동안은 실 안의 글자·기둥·문을 감춘다(손을 떼면 다시 보인다) */
   .sw.hs { background:#8d99a8; } .sw.msw { background:#c08a4e; }
   .ground { fill:#ece7d6; stroke:#c2b99c; stroke-width:.3; stroke-linejoin:round; } svg text.gnd { fill:#8a8166; font-weight:600; }
-  .gate circle { fill:#c62828; stroke:#fff; stroke-width:.5; } svg .gate text { fill:#8e1b1b; font-weight:700; text-anchor:middle; paint-order:stroke; stroke:#fff; stroke-width:.9; stroke-linejoin:round; }   /* 학교 출입구(교문) */
+  .gate circle { fill:#c62828; stroke:#fff; stroke-width:.5; } svg .gate text.carl { fill:#1b4f9c; font-weight:700; } svg .gate text { fill:#8e1b1b; font-weight:700; text-anchor:middle; paint-order:stroke; stroke:#fff; stroke-width:.9; stroke-linejoin:round; }   /* 학교 출입구(교문) */
   .door { pointer-events:none; fill:none; stroke-linecap:round; } .door .gap { stroke:#fff; stroke-width:.34; stroke-linecap:butt; } .door .leaf { stroke:var(--wall); stroke-width:.22; } .door .arc { stroke:var(--wall); stroke-width:.09; }
   .slab { pointer-events:none; } .slab polygon { fill:#8d99a8; stroke:#8d99a8; stroke-width:.25; stroke-linejoin:round; }
   .evac { fill:none; stroke:#e0201b; stroke-width:.3; stroke-linejoin:round; stroke-linecap:round; pointer-events:none; opacity:.9; } .evac.on { stroke-width:.6; opacity:1; } .evac.out { stroke-width:1; } svg.site .sf .evac { stroke-width:.45; }
@@ -506,6 +506,7 @@
   <h2>🔑 암호 입력</h2>
   <p class="hint" id="pwNow"></p>
   <input type="password" id="pwIn" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="en" placeholder="암호 (영문·숫자, 한/영 상관없이)" aria-label="암호">
+  <p class="pwerr" id="pwErr" role="alert" hidden></p>
   <label class="chk"><input type="checkbox" id="pwShow"> 암호 보기</label>
   <div class="acts"><button type="button" id="pwClear" title="암호를 지우고 배치도만 봅니다(함께 쓰는 PC에서 쓴 뒤 누르세요)">암호 지우기</button><button value="cancel" formnovalidate>취소</button><button value="ok" class="primary">확인</button></div>
 </form></dialog>
@@ -737,7 +738,8 @@ const GROUND = [
   ['소운동장', [[220.5, 180.8], [285.8, 180.8], [243.8, 240], [220.5, 232.4]]],
 ];
 // 학교 출입구(교문): [이름, x, y] — 배치도 좌표(m), GROUND와 같은 틀. 위치는 사용자가 전체 배치 칸 그림에서 짚어 준 자리(2026-11-30), 어림.
-const GATES = [['고등학교 정문', 117.6, 57.2], ['고등학교 후문', 211.3, 48.2], ['고등학교 북측 입구', 85.2, 166.1], ['중학교 정문', 258.2, 227.7]];
+// 넷째 값 car = 차량 진입 가능(사용자 확인 2026-11-30: 고등학교 북측 입구·후문)
+const GATES = [['고등학교 정문', 117.6, 57.2], ['고등학교 후문', 211.3, 48.2, 1], ['고등학교 북측 입구', 85.2, 166.1, 1], ['중학교 정문', 258.2, 227.7]];
 // 평면도가 없는 1층짜리 부속 건물 세 동: 건물배치도(1/1000)의 테두리 크기로 한 덩어리 실만 넣고, 면적은 2024 배치도 엑셀(연면적 시트)의 값을 직접 넣는다.
 const B6 = '6호동', B5 = '5호동', B8 = '8호동';   // 이름은 호동 번호만(사용자 요청). 위쪽 탭에는 넣지 않고 전체 배치에서 눌러 들어간다.
 function annexFloors() {
@@ -1262,9 +1264,12 @@ function poseSite() {
     const q = GROUND[i][1].map(([x, y]) => { const [sx, sy] = turn([1, 0, 0, 1, 0, 0], -x, -y); R = Math.max(R, Math.hypot(sx - C[0], sy - C[1])); return [sx, S * sy + T]; }), c = centroid([q]), t = pg.nextElementSibling;
     pg.setAttribute('points', q.map(v => v.map(n => n.toFixed(2)).join(',')).join(' ')); t.setAttribute('x', c[0].toFixed(2)); t.setAttribute('y', (c[1] + 1).toFixed(2));
   });
+  { const gl = svg.querySelector('#sGate'), ov = svg.querySelector('#sOver');   // 1층만 볼 때는 교문 이름을 맨 위에(건물에 가리지 않게), 그 밖에는 바닥 겹(건물 뒤면 가려짐) — 사용자 요청 2026-11-30
+    if (gl && ov) { if (siteLv === '1층') { if (gl !== svg.lastElementChild) svg.append(gl); } else if (gl.nextElementSibling !== ov && ov.previousElementSibling !== gl) ov.before(gl); } }
   svg.querySelectorAll('#sGate .gate').forEach((g, i) => {   // 교문도 바닥 높이(운동장 바로 위 겹). 건물 앞뒤에 따라 가려진다(사용자 요청 2026-11-30). 점 위에 이름
     const [sx, sy] = turn([1, 0, 0, 1, 0, 0], -GATES[i][1], -GATES[i][2]), y = S * sy + T; R = Math.max(R, Math.hypot(sx - C[0], sy - C[1]) + 6);
     g.children[1].setAttribute('cx', sx.toFixed(2)); g.children[1].setAttribute('cy', y.toFixed(2)); g.children[2].setAttribute('x', sx.toFixed(2)); g.children[2].setAttribute('y', (y - 2.6).toFixed(2));
+    if (g.children[3]) { g.children[3].setAttribute('x', sx.toFixed(2)); g.children[3].setAttribute('y', (y + 4.6).toFixed(2)); }   // 차량 진입 표시는 점 아래
   });
   svg.querySelectorAll('#sEvac polyline').forEach((pl, i) => pl.setAttribute('points', siteEv[i].map(([x, y]) => { const [sx, sy] = turn([1, 0, 0, 1, 0, 0], x, y); return sx.toFixed(2) + ',' + (S * sy + T).toFixed(2); }).join(' ')));   // 바깥 대피 동선은 운동장과 같은 높이(건물에 가려진다)
   const labels = [...svg.querySelectorAll('#sLab text')].filter(t => labOf[t.dataset.b]).map(t => ({ t, x: labOf[t.dataset.b][0], y: labOf[t.dataset.b][1] - 1.5, w: textW(t.dataset.b) * 4 }));
@@ -1282,7 +1287,7 @@ function renderPlan() {
     // transform과 순서만 바꿔서 잡는다 — 끌어서 돌릴 때 도면을 다시 만들지 않아야 부드럽다.
     const lv = lvOf, its = ds.filter(d => SITE[state.floors[d.i].bld] && (siteLv == null || state.floors[d.i].name === siteLv));
     const one = d => { const fl = state.floors[d.i]; return `<g class="sf${school(fl.bld) === 'ms' ? ' ms' : ''}" data-b="${esc(fl.bld)}" data-l="${lv(fl.name)}" data-bb="${[d.x0, d.y0, d.w, d.h].join(' ')}">${`<g class="slab">${d.sil}</g>`.repeat(4)}<g class="top">${d.html}</g></g>`; };
-    h_ = `<g id="sUnder">${its.filter(d => lv(state.floors[d.i].name) < 0).map(one).join('')}</g><g id="sGround">${GROUND.map(([name]) => `<polygon class="ground"/><text class="gnd" font-size="3">${esc(name)}</text>`).join('')}</g><g id="sGate">${GATES.map(([name]) => `<g class="gate"><title>${esc(name)}</title><circle r="1.6"/><text font-size="3.2">${esc(name)}</text></g>`).join('')}</g>`
+    h_ = `<g id="sUnder">${its.filter(d => lv(state.floors[d.i].name) < 0).map(one).join('')}</g><g id="sGround">${GROUND.map(([name]) => `<polygon class="ground"/><text class="gnd" font-size="3">${esc(name)}</text>`).join('')}</g><g id="sGate">${GATES.map(([name, , , car]) => `<g class="gate${car ? ' car' : ''}"><title>${esc(name)}${car ? ' — 차량 진입 가능' : ''}</title><circle r="1.6"/><text font-size="3.2">${esc(name)}</text>${car ? '<text class="carl" font-size="2.6">🚗 차량 진입</text>' : ''}</g>`).join('')}</g>`
       + `<g id="sOver">${its.filter(d => lv(state.floors[d.i].name) >= 0).map(one).join('')}</g><g id="sLab">${Object.keys(SITE).filter(b => ![B5, B6, B8].includes(b)).map(b => `<text class="flr${school(b) === 'ms' ? ' ms' : ''}" data-b="${esc(b)}" font-size="4">${esc(b)}</text>`).join('')}</g>`;
     siteEv = view === 'fire' && (siteLv == null || siteLv === '1층') ? siteEvac() : [];
     if (siteEv.length) h_ = h_.replace('<g id="sOver">', () => `<g id="sEvac"><defs><marker id="evB" viewBox="0 0 6 6" refX="5.2" refY="3" markerWidth="3.2" markerHeight="3.2" orient="auto"><path d="M0 .6L6 3L0 5.4z" fill="#e0201b"/></marker></defs>${siteEv.map(() => '<polyline class="evac out" marker-end="url(#evB)"/>').join('')}</g><g id="sOver">`);
@@ -1808,8 +1813,11 @@ const typing = () => $('panel').contains(document.activeElement) && /INPUT|TEXTA
 function askPw() {
   const i = $('pwIn'); i.value = ''; i.type = 'password'; $('pwShow').checked = false; $('pwClear').hidden = !pw;
   $('pwNow').textContent = role === 'admin' ? '지금: 행정실 권한' : role === 'teacher' ? '지금: 교원 권한' : pw ? '지금 암호로는 자료를 받지 못했습니다' : '지금: 암호 없음 (배치도만 보기)';
-  $('pwDlg').returnValue = ''; $('pwDlg').showModal(); i.focus();
+  $('pwErr').hidden = true; i.classList.remove('bad'); $('pwDlg').returnValue = ''; $('pwDlg').showModal(); i.focus();
 }
+// 암호가 틀리면 창을 다시 띄워 그 자리에서 알린다(넣었던 글자는 남겨 두어 고쳐 쓸 수 있게 — 사용자 요청 2026-11-30)
+let pwAsk = '';
+function pwBad(msg, t) { pwAsk = ''; askPw(); const i = $('pwIn'); i.value = t || ''; i.classList.add('bad'); $('pwErr').textContent = msg; $('pwErr').hidden = false; i.select(); }
 // 암호는 영문·숫자만 — 한글 상태로 쳐도 같은 자판 자리의 영문으로 바꿔 넣는다(두벌식, 사용자 요청 2026-11-30). 예: '가' → 'rk', 'ㄲ' → 'R'
 const KO_KEY = { 'ㅂ': 'q', 'ㅈ': 'w', 'ㄷ': 'e', 'ㄱ': 'r', 'ㅅ': 't', 'ㅛ': 'y', 'ㅕ': 'u', 'ㅑ': 'i', 'ㅐ': 'o', 'ㅔ': 'p', 'ㅁ': 'a', 'ㄴ': 's', 'ㅇ': 'd', 'ㄹ': 'f', 'ㅎ': 'g', 'ㅗ': 'h', 'ㅓ': 'j', 'ㅏ': 'k', 'ㅣ': 'l', 'ㅋ': 'z', 'ㅌ': 'x', 'ㅊ': 'c', 'ㅍ': 'v', 'ㅠ': 'b', 'ㅜ': 'n', 'ㅡ': 'm',
   'ㅃ': 'Q', 'ㅉ': 'W', 'ㄸ': 'E', 'ㄲ': 'R', 'ㅆ': 'T', 'ㅒ': 'O', 'ㅖ': 'P', 'ㅘ': 'hk', 'ㅙ': 'ho', 'ㅚ': 'hl', 'ㅝ': 'nj', 'ㅞ': 'np', 'ㅟ': 'nl', 'ㅢ': 'ml',
@@ -1827,7 +1835,8 @@ $('pwClear').onclick = () => $('pwDlg').close('clear');
 $('pwDlg').onclick = e => { if (e.target === $('pwDlg')) $('pwDlg').close('cancel'); };   // 창 바깥(어두운 곳)을 누르면 닫기
 $('pwDlg').onclose = () => { const how = $('pwDlg').returnValue, t = koToEn($('pwIn').value.trim()); $('pwIn').value = '';
   if (how === 'clear') { pw = ''; pwTry = []; lsv(KEY + '-pw', ''); return pwChanged(); }
-  if (how !== 'ok' || !t) return; if (!KEYOK.test(t)) return alert('암호는 영문·숫자만 씁니다.');
+  if (how !== 'ok' || !t) return; if (!KEYOK.test(t)) return pwBad('암호는 영문·숫자만 씁니다.', t);
+  pwAsk = t; syncMsg('암호 확인 중…');
   // 대소문자를 가리지 않고 넣을 수 있게: 대문자로 바꾼 것부터 찾아 보고, 없으면 넣은 그대로, 소문자 순으로 찾는다(사용자 요청 — 암호는 대문자로 정해 두는 것을 권한다)
   const c = [...new Set([t.toUpperCase(), t, t.toLowerCase()])]; pw = c[0]; pwTry = c.slice(1); lsv(KEY + '-pw', pw); pwChanged(); };
 function queuePush() { if (!pw || !role) return; clearTimeout(pushT); pushT = setTimeout(push, 400); syncMsg('함께 쓰기: 올리는 중…'); }
@@ -1915,9 +1924,10 @@ function tryMain(kind) {
   if (es) es.close(); let got = false; const me = es = new EventSource(DB + (kind === 'sec' ? '/sec/' + pw : kind === 'pub' ? '/pub/' + pw : '/baechi') + '.json');
   const none = () => { if (got || es !== me) return; me.close(); const nx = { sec: 'pub', pub: 'old' }[kind]; if (nx) return tryMain(nx);
     if (pwTry.length) { pw = pwTry.shift(); lsv(KEY + '-pw', pw); return tryMain('sec'); }   // 대소문자를 바꿔 다시 찾아 본다
-    es = null; listenOpen(); syncMsg('이 암호로 저장된 자료가 없습니다 — 암호를 다시 넣으세요'); };
+    es = null; listenOpen(); if (pwAsk) { const t = pwAsk; pw = ''; lsv(KEY + '-pw', ''); syncMsg(''); return pwBad('암호가 틀렸습니다 — 다시 넣어 주세요.', t); }
+    syncMsg('이 암호로 저장된 자료가 없습니다 — 암호를 다시 넣으세요'); };
   const on = e => { if (es !== me) return; const d = JSON.parse(e.data); if (d.path !== '/') return; if (!d.data || !d.data.s) return none();
-    const first = !got; got = true; src = kind; role = kind === 'pub' ? 'teacher' : 'admin'; remote = mainSent = d.data.s;
+    const first = !got; got = true; pwAsk = ''; src = kind; role = kind === 'pub' ? 'teacher' : 'admin'; remote = mainSent = d.data.s;
     if (first || !typing()) applyRemote(); if (first) { listenReq(); render(); wipeOldReqs(); } syncMsg(syncOn()); };
   me.addEventListener('put', on); me.addEventListener('patch', on);
   me.onerror = () => { if (es !== me) return; if (!got) return none(); syncMsg('함께 쓰기: 연결 끊김, 다시 잇는 중…'); };
