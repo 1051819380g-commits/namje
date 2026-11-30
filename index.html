@@ -127,7 +127,7 @@
   .f input:hover, .f select:hover, .f textarea:hover { border-color:var(--line-strong); }
   .f textarea { resize:vertical; }
   /* 보기 전용(함께 쓰기 암호 없음): 순수 배치도만 — 통계·보수요청·면적표·물품·이력과 고치는 단추를 숨긴다 */
-  body.ro :is(#stats, main ~ section, #setMenu, #reqJump, #scJump, #wkJump, #vWork, #vSch, #csvBtn, #saveBtn, #itemBtn, #loadBtn, #itemClear, #editLbl, #locOk, [data-acadd], [data-acdel], [data-itadd], [data-itdel], [data-reqadd], [data-reqdone], [data-reqdel], [data-rq], #log [data-del]) { display:none !important; }
+  body.ro :is(#stats, main ~ section, #setMenu, #reqJump, #scJump, #wkJump, #vWork, #vSch, #vCctv, #ccDlg, #csvBtn, #saveBtn, #itemBtn, #loadBtn, #itemClear, #editLbl, #locOk, [data-acadd], [data-acdel], [data-itadd], [data-itdel], [data-reqadd], [data-reqdone], [data-reqdel], [data-rq], #log [data-del]) { display:none !important; }
   /* 교원(보수요청만): 고치는 단추·행정실용 화면을 숨긴다. 실 정보 창에는 이름·면적·보수요청만 */
   body.tch :is(#stats, main ~ section, #setMenu, #wkJump, #vWork, #wkMulti, #editLbl, #locOk, [data-reqdone], [data-reqmemo], [data-rq], [data-rm], .mx, [data-acadd], [data-acdel], #panel .wk-head, #panel .wk-item, #panel .wk-note, #panel .acs) { display:none !important; }
   body.tch #panel .f > :not([for=i-memo]):not(#i-memo) { display:none !important; }   /* 교원: 입력 칸은 메모만 */
@@ -297,6 +297,20 @@
   table.its input { width:46px; box-sizing:border-box; padding:3px 4px; border:1px solid var(--line); border-radius:6px; text-align:center; }
   table.its th.n, table.its td.n { width:52px; text-align:center; } table.its td:last-child { width:28px; text-align:right; }   /* 수량 칸은 '수량' 글자 바로 밑에 좁게(사용자 요청 2026-11-30) */
   table.its button { padding:0 7px; color:var(--sub); } table.its .itc { display:block; font-size:11px; color:var(--sub); }   /* 조달코드 */
+  /* CCTV(사용자 요청 2026-11-30): 촬영 방향은 반투명 부채꼴, 프로그램별 3색 */
+  .ccv path.fan, .ccv circle.fan { fill-opacity:.18; stroke-opacity:.55; stroke-width:.08; pointer-events:none; }
+  .ccv .cam { cursor:pointer; } .ccv .cam circle { stroke:#fff; stroke-width:.14; } .ccv .cam path { fill:#fff; pointer-events:none; }
+  .ccv.on path.fan, .ccv.on circle.fan { fill-opacity:.3; stroke-opacity:1; stroke-width:.14; } .ccv.on .cam circle { stroke:#16212e; stroke-width:.2; }
+  .ccv text { font-weight:700; text-anchor:middle; paint-order:stroke; stroke:#fff; stroke-width:.25; pointer-events:none; }
+  #plan.ccplace, #plan.ccplace .room { cursor:crosshair; }
+  #acTot b.pcc { display:inline-flex; align-items:center; gap:5px; cursor:pointer; } #acTot #ccAdd { padding:3px 12px; border-radius:999px; font-size:12px; font-weight:700; color:#fff; background:#1b4f9c; border-color:#1b4f9c; } #acTot #ccAdd.on { background:#b4401a; border-color:#b4401a; }
+  #ccDlg { position:fixed; inset:auto 20px 20px auto; margin:0; width:min(340px, 94vw); min-width:0; box-sizing:border-box; z-index:60; }
+  #ccDlg h2 small { font-weight:500; margin-left:6px; } #ccDlg .f input[type=text], #ccDlg #cc-n { width:100%; box-sizing:border-box; padding:6px 9px; border:1px solid var(--line); border-radius:8px; font:inherit; font-size:14px; }
+  #ccDlg .cc-rg { display:flex; align-items:center; gap:8px; } #ccDlg .cc-rg input { flex:1; min-width:0; } #ccDlg .cc-rg output { width:44px; text-align:right; font-size:12.5px; color:var(--sub); font-variant-numeric:tabular-nums; }
+  #ccDlg .cc-ps { display:flex; gap:4px; flex-wrap:wrap; } #ccDlg .cc-ps button { display:inline-flex; align-items:center; gap:5px; padding:4px 9px; font-size:12.5px; border-radius:999px; } #ccDlg .cc-ps button.on { font-weight:700; border-color:var(--c); background:color-mix(in srgb, var(--c) 12%, #fff); }
+  #ccDlg .cc-ps i, #acTot b.pcc i { width:10px; height:10px; border-radius:50%; background:var(--c); display:inline-block; }
+  #ccDlg .acts .danger { margin-right:auto; color:#b4401a; }
+  @media (pointer:coarse) and (max-width: 960px) { #ccDlg { inset:auto 0 0 0; width:100vw; max-width:100vw; border-radius:14px 14px 0 0; } }
   #itDlg { width:min(420px, 94vw); min-width:0; box-sizing:border-box; } #itDlg h2 small { font-weight:500; margin-left:6px; } #itDlg .f input { width:100%; box-sizing:border-box; padding:7px 10px; border:1px solid var(--line); border-radius:8px; font:inherit; font-size:14px; }
   .hint { color:var(--sub); font-size:12px; line-height:1.6; }
 
@@ -480,7 +494,7 @@
     </div>
   </div>
   <div class="bar noprint">
-    <div class="seg"><button id="vUse">용도 보기</button><button id="vAc">에어컨 보기</button><button id="vFire" title="소방시설과 실별 대피 동선(비상대피도)">소방·안전</button><button id="vWork" title="공사했거나 물품을 들인 실을 하자보증 기간에 따라 칠합니다">하자보증</button><button id="vSch" title="고른 날짜에 사용일정이 있는 실을 칠합니다">일정 보기</button></div>
+    <div class="seg"><button id="vUse">용도 보기</button><button id="vAc">에어컨 보기</button><button id="vFire" title="소방시설과 실별 대피 동선(비상대피도)">소방·안전</button><button id="vWork" title="공사했거나 물품을 들인 실을 하자보증 기간에 따라 칠합니다">하자보증</button><button id="vSch" title="고른 날짜에 사용일정이 있는 실을 칠합니다">일정 보기</button><button id="vCctv" title="CCTV 위치와 촬영 방향(행정실만 보입니다)">CCTV</button></div>
     <span id="syncState" class="hint"></span>
     <label class="chk" id="editLbl" title="켜면 벽 자리를 눌러 벽을 허물거나 세울 수 있습니다"><input type="checkbox" id="edit"> 🧱 벽 편집</label>
     <label class="zoom" title="Ctrl을 누른 채 마우스 휠을 돌려도 됩니다. 크게 키운 도면은 오른쪽 단추로 끌어 옮깁니다. 휴대폰에서는 두 손가락으로 끌어 옮기고 벌리거나 오므려 크기를 바꿉니다.">도면 크기 <input type="range" id="zoom" min="10" max="300" value="100"></label>
@@ -558,6 +572,17 @@
   <div class="acts"><button value="cancel">닫기</button><button value="ok" class="primary" id="locOk">연결하기</button></div>
 </form></dialog>
 
+<dialog id="ccDlg"><form method="dialog">
+  <h2>📹 CCTV <small id="ccWhere" class="hint"></small></h2>
+  <div class="f">
+    <label for="cc-n">이름</label><input id="cc-n" autocomplete="off" placeholder="(선택) 예: 1층 중앙현관">
+    <label>프로그램</label><div class="cc-ps" id="cc-ps"></div>
+    <label for="cc-a">방향</label><div class="cc-rg"><input type="range" id="cc-a" min="0" max="355" step="5"><output id="cc-ao"></output></div>
+    <label for="cc-w">화각</label><div class="cc-rg"><input type="range" id="cc-w" min="20" max="360" step="5"><output id="cc-wo"></output></div>
+    <label for="cc-r">거리</label><div class="cc-rg"><input type="range" id="cc-r" min="2" max="40" step="1"><output id="cc-ro"></output></div>
+  </div>
+  <div class="acts"><button type="button" id="ccDel" class="danger">삭제</button><button type="button" id="ccMv">위치 옮기기</button><button value="close" class="primary">닫기</button></div>
+</form></dialog>
 <dialog id="itDlg"><form method="dialog">
   <h2>물품 추가 <small id="itWhere" class="hint"></small></h2>
   <div class="f">
@@ -1005,13 +1030,14 @@ function renderTabs() {
     const names = [...new Set(state.floors.filter(f => SITE[f.bld]).map(f => f.name))].sort((p, q) => lvOf(p) - lvOf(q) || p.localeCompare(q));
     $('floorTabs').innerHTML = `<button class="${siteLv == null ? 'on' : ''}" data-lv="">전체</button>` + names.map(n => `<button class="${siteLv === n ? 'on' : ''}" data-lv="${esc(n)}">${esc(n)}</button>`).join('');
   } else $('floorTabs').innerHTML = `<button class="${!site && allView ? 'on' : ''}" data-f="all">전체</button>` + state.floors.map((f, i) => f.bld === b ? `<button class="${!site && !allView && i === cur ? 'on' : ''}" data-f="${i}">${esc(f.name)}</button>` : '').join('');
-  $('vUse').className = view === 'use' ? 'on' : ''; $('vAc').className = view === 'ac' ? 'on' : ''; $('vFire').className = view === 'fire' ? 'on' : ''; $('vWork').className = view === 'work' ? 'on' : ''; $('vSch').className = view === 'sched' ? 'on' : '';
+  $('vUse').className = view === 'use' ? 'on' : ''; $('vAc').className = view === 'ac' ? 'on' : ''; $('vFire').className = view === 'fire' ? 'on' : ''; $('vWork').className = view === 'work' ? 'on' : ''; $('vSch').className = view === 'sched' ? 'on' : ''; $('vCctv').className = view === 'cctv' ? 'on' : '';
   $('editLbl').className = 'chk' + (editing ? ' on' : '');  $('gapLbl').hidden = !site;
 }
 function fill(i, f) {
   if (view === 'work') return WK_FILL[wkBest(f ? wkFor(f, i) : i.works || [])];
   if (view === 'sched') return (i.sched || []).some(q => scOn(q, scDate)) ? SC_FILL.on : i.use === '공용' ? '#fff' : SC_FILL.off;   // 일정 보기: 고른 날짜에 일정이 있는 실만 파랗게
   if (view === 'use') return USES[i.use] || '#fff';
+  if (view === 'cctv') return i.use === '공용' ? '#fff' : '#f1f2f4';   // CCTV: 실은 옅게(촬영 범위가 잘 보이게)
   if (view === 'fire') return /계단/.test(i.name) ? '#c9ebd3' : i.use === '공용' ? '#fff' : '#f1f2f4';   // 소방·안전: 피난 계단만 초록, 나머지는 옅게(동선이 잘 보이게)
   if (+i.acN > 0) return AC_FILL.on;
   return AC_NEED.includes(i.use) ? AC_FILL.off : AC_FILL.na;
@@ -1197,6 +1223,7 @@ function drawFloor(fi) {
     lines.forEach((t, j) => { t_ += `<text class="${j < nameN ? 'nm' : /^(❄|🚨|🔧)/.test(t) ? 'acb' : fire ? 'ev' : 'ar'}" x="${cx.toFixed(2)}" y="${(cy + (j - (lines.length - 1) / 2) * fs * 1.25 + fs * 0.35).toFixed(2)}" font-size="${(j < nameN ? fs : fs * 0.85).toFixed(2)}">${esc(t)}</text>`; });
   }
   h_ += t_; if (ev) h_ += ev.html; if (fire) h_ += fireMarks(f);
+  if (view === 'cctv' && !site && !ro()) h_ += ccMarks(f);
   // 기둥(신관 4m, 본관 9m 간격) — 도면다운 표시
   for (const s of f.strips) for (let k = 0, step = s.unit === 2 ? 2 : s.unit === 1.5 ? 3 : 4; k <= s.n; k += step) for (const y of [0, -s.depth]) {
     const c = TF[s.tf]([s.x0 + k * s.unit, y]); h_ += `<rect class="col" x="${(c[0] - .22).toFixed(2)}" y="${(c[1] - .22).toFixed(2)}" width=".44" height=".44"/>`; }
@@ -1322,13 +1349,15 @@ function renderPlan() {
       + [['소화전', '옥내소화전'], ['펌프', '소방펌프'], ['탐지기', '화재탐지'], ['방화문', '방화문']].map(([k, t]) => `<span><svg class="fm fmi" viewBox="-12 -12 24 24" width="18" height="18" text-anchor="middle">${FIRE_SYM[k]}</svg>${t}</span>`).join('')
     : view === 'work' ? ['ok', 'soon', 'exp'].map(s => `<span><span class="sw" style="background:${WK_FILL[s]}"></span>${WK_LBL[s]}${s === 'soon' ? '(90일 안)' : ''}</span>`).join('')
     : view === 'sched' ? `<span><span class="sw" style="background:${SC_FILL.on}"></span>${scDate === today() ? '오늘' : scDay(scDate)} 일정 있음</span><span><span class="sw" style="background:${SC_FILL.off}"></span>일정 없음</span>`
+    : view === 'cctv' ? ccProg().map((t, k) => `<span><span class="sw" style="background:${CC_COL[k]};border-radius:50%"></span>${esc(t)}</span>`).join('') + '<span>부채꼴 = 촬영 방향·범위</span>'
     : view === 'use' ? Object.entries(USES).map(([u, c]) => `<span><span class="sw" style="background:${c}"></span>${u}</span>`).join('')
     : `<span><span class="sw" style="background:${AC_FILL.on}"></span>에어컨 있음</span><span><span class="sw" style="background:${AC_FILL.off}"></span>에어컨 없음</span><span><span class="sw" style="background:${AC_FILL.na}"></span>대상 아님</span>`;
   $('legend').innerHTML += '<span><svg viewBox="-1.5 -0.2 3 1.6" width="26" height="14" style="vertical-align:-2px;margin-right:4px"><g class="door"><path class="leaf" d="M-1.2 0v1.2M1.2 0v1.2"/><path class="arc" d="M-1.2 1.2A1.2 1.2 0 0 0 0 0A1.2 1.2 0 0 0 1.2 1.2"/></g></svg>건물 출입구</span>';
   if (site) $('legend').innerHTML += '<span style="margin-left:auto"><span class="sw hs"></span>고등학교</span><span><span class="sw msw"></span>중학교</span>';
   // 층 하나 보기에서 납작한 건물(고등학교 본관 등)은 도면 상자가 너무 얇다 → 높이가 폭의 23%는 되도록 위아래에 같은 만큼 여유를 둔다(사용자 요청 2026-11-30)
   const padY = !site && !allView ? Math.max(0, (w * .23 - (h + 2.4)) / 2) : 0;
-  const svg = $('plan'); svg.setAttribute('viewBox', `${x0} ${(y0 - padY).toFixed(2)} ${w} ${(h + 2.4 + 2 * padY).toFixed(2)}`); fitPlan(); svg.classList.toggle('site', site); svg.innerHTML = h_; if (site) poseSite();
+  if (view === 'cctv' && ro()) view = 'use';
+  const svg = $('plan'); svg.classList.toggle('ccplace', view === 'cctv' && !site && !!(ccPlace || ccMoving)); svg.setAttribute('viewBox', `${x0} ${(y0 - padY).toFixed(2)} ${w} ${(h + 2.4 + 2 * padY).toFixed(2)}`); fitPlan(); svg.classList.toggle('site', site); svg.innerHTML = h_; if (site) poseSite();
 }
 function findSel() { const f = state.floors[cur]; return sel && roomsOf(f).find(r => r.key === sel); }
 function renderPanel() {
@@ -1784,6 +1813,8 @@ function renderTable() {
     $('acTot').innerHTML = view === 'use' ? Object.keys(USES).filter(u => T.use[u]).map(u => `<b class="pu"><i class="sw" style="background:${USES[u]}"></i>${u} ${T.use[u]}실</b>`).join('')
       : view === 'fire' ? ([['소화전', '옥내소화전'], ['펌프', '소방펌프'], ['탐지기', '화재탐지'], ['방화문', '방화문']].filter(([k]) => T.fire[k]).map(([k, t]) => `<b class="pf">${t} ${T.fire[k]}곳</b>`).join('') || '<b class="pf">소방시설 0곳</b>')
       : view === 'work' ? `<b class="pw">보증 중 ${T.wk}건</b><b class="pw${T.wkSoon ? ' soon' : ''}">만료 임박 ${T.wkSoon}건</b>`
+      : view === 'cctv' ? (site ? '<b class="pcc">건물·층을 고르면 CCTV를 놓을 수 있습니다</b>' : (() => { const n = [0, 0, 0]; for (const c of state.cctv || []) if (shown.some(([f]) => f.bld === c.b && f.name === c.f)) n[c.p || 0]++;
+        return ccProg().map((t, k) => `<b class="pcc" data-ccp="${k}" style="--c:${CC_COL[k]}" title="눌러서 프로그램 이름 바꾸기"><i></i>${esc(t)} ${n[k]}대</b>`).join('') + `<button type="button" id="ccAdd" class="${ccPlace ? 'on' : ''}">${ccPlace ? '도면을 누르세요 · 취소' : '＋ CCTV 놓기'}</button>`; })())
       : view === 'sched' ? (() => { let nr = 0, ne = 0; for (const [f] of shown) for (const r of roomsOf(f)) { const k = (r.info.sched || []).filter(q => scOn(q, scDate)).length; if (k) { nr++; ne += k; } }
         return `<span class="scnav"><button type="button" data-scd="-1" title="전날">◀</button><label class="scdw" title="날짜 고르기"><span>${scDate.slice(0, 4) !== today().slice(0, 4) ? scDate.slice(0, 4) + '. ' : ''}${scDay(scDate)}</span><input type="date" id="scDate" value="${scDate}" aria-label="일정 볼 날짜"></label><button type="button" data-scd="1" title="다음 날">▶</button>${scDate !== today() ? '<button type="button" data-scd="0">오늘</button>' : ''}</span><b class="ps">${scDay(scDate)} 일정 있는 실 ${nr}곳 · ${ne}건</b>`; })() : ''; }
   $('stats').classList.toggle('two', site);
@@ -1876,7 +1907,7 @@ function queuePush() { if (!pw || !role) return; clearTimeout(pushT); pushT = se
 // 물품대장과 실 메모는 교원도 고칠 수 있게 tw/<교원 암호>에 따로 둔다(2026-11-27 사용자 요청). 그 자리가 생긴 뒤(twSent)에는 본 자료에서 물품을 빼고, 메모는 tw의 것이 이긴다.
 let esTw = null, twSent = '', twRemote = null, twReady = false, pwTry = [];
 const mainJson = () => JSON.stringify(state, (k, v) => (k === 'reqs' || k === 'sched') && state.tpw ? undefined : k === 'items' && twSent && Array.isArray(v) ? [] : v);
-const openJson = () => JSON.stringify({ ...state, items: [], log: [], tpw: '' }, (k, v) => k === 'reqs' || k === 'works' || k === 'sched' ? undefined : k === 'memo' || k === 'alias' ? '' : v);
+const openJson = () => JSON.stringify({ ...state, items: [], log: [], tpw: '', cctv: [], cctvP: [] }, (k, v) => k === 'reqs' || k === 'works' || k === 'sched' ? undefined : k === 'memo' || k === 'alias' ? '' : v);
 // 암호가 없을 때(또는 틀렸을 때): 공개용 사본을 듣고 그대로 보여 준다. 아직 없으면 파일에 든 기본 도면이 남는다.
 function listenOpen() {
   if (es) es.close(); const me = es = new EventSource(DB + '/open.json');
@@ -1912,7 +1943,7 @@ function listenTw(tk) {
     maybeBackup(); };
   me.addEventListener('put', on); me.addEventListener('patch', on); me.onerror = () => {};
 }
-const pubJson = () => JSON.stringify({ ...state, items: [], log: [], tpw: '' }   /* 물품·메모는 tw 자리에서 받는다 */, (k, v) => k === 'reqs' || k === 'works' || k === 'sched' ? undefined : v);
+const pubJson = () => JSON.stringify({ ...state, items: [], log: [], tpw: '', cctv: [], cctvP: [] }   /* 물품·메모는 tw 자리에서 받는다 */, (k, v) => k === 'reqs' || k === 'works' || k === 'sched' ? undefined : v);
 // 화면의 보수요청 → {번호: 한 건}(번호가 없으면 붙인다)
 function collectReqs() { const out = {};
   for (const f of state.floors) for (const r of roomsOf(f)) { for (const q of r.info.reqs || []) { q.id ||= Date.now().toString(36) + Math.random().toString(36).slice(2, 6); out[q.id] = { ...q, b: f.bld, fl: f.name, k: r.key, rn: r.info.name }; }
@@ -2063,7 +2094,7 @@ for (const ev of ['scroll', 'resize']) addEventListener(ev, () => { flMenu.hidde
 addEventListener('keydown', e => { if (e.key === 'Escape') flMenu.hidden = true; });
 $('floorTabs').onclick = e => { if (site && e.target.dataset.lv != null) { siteLv = e.target.dataset.lv || null; sel = null; return render(); }
   const v = e.target.dataset.f; if (!v) return; site = false; allView = v === 'all'; if (!allView) { cur = +v; sel = null; } render(); autoZoom(); $('planbox').scrollTop = 0; scrollTo(0, 0); };   // 층 단추를 누르면 화면(도면 상자 안도) 맨 위로
-$('vUse').onclick = () => { view = 'use'; render(); }; $('vAc').onclick = () => { view = 'ac'; render(); }; $('vFire').onclick = () => { view = 'fire'; render(); }; $('vWork').onclick = () => { view = 'work'; render(); }; $('vSch').onclick = () => { view = 'sched'; render(); };
+$('vUse').onclick = () => { view = 'use'; render(); }; $('vAc').onclick = () => { view = 'ac'; render(); }; $('vFire').onclick = () => { view = 'fire'; render(); }; $('vWork').onclick = () => { view = 'work'; render(); }; $('vSch').onclick = () => { view = 'sched'; render(); }; $('vCctv').onclick = () => { view = 'cctv'; render(); };
 $('edit').onchange = e => { editing = e.target.checked && !ro(); render(); };
 // 도면 크기는 늘 "도면 크기" 값 그대로(상자 폭의 %)다. 한 화면에 맞춰 높이를 누르던 것은 껐다 — 어느 값까지는 크기가 안 바뀌는 구간이 생겼기 때문(사용자 요청).
 function fitPlan() {
@@ -2219,6 +2250,7 @@ $('plan').onclick = e => {
     lastTap = { fi: +fi, t: now }; return pick();
     return siteEnter(+fi);
   }
+  if (view === 'cctv' && !ro() && ccClick(e)) return;
   const t = e.target, pc = cur;
   if (t.dataset.f) cur = +t.dataset.f;
   if (t.dataset.w) { const [si, k] = t.dataset.w.split(':').map(Number); toggleWall(state.floors[cur].strips[si], k); sel = null; save(); render(); }
@@ -2448,6 +2480,51 @@ $('mapDlg').onclose = () => { if (ro()) return; if ($('mapDlg').returnValue !== 
   const g = (r, k) => m[k] >= 0 ? String(r[m[k]] ?? '').trim() : '';
   state.items = pending.filter(r => g(r, 'n')).map(r => ({ n: g(r, 'n'), loc: g(r, 'loc'), q: +g(r, 'q').replace(/,/g, '') || 1, s: g(r, 's'), d: g(r, 'd'), c: g(r, 'c') }));
   pending = null; save(); render(); alert(`물품 ${state.items.length}건을 넣었습니다.`); };
+// ── CCTV(사용자 요청 2026-11-30): 행정실만. state.cctv = [{id, b 건물, f 층 이름, x, y 층 좌표(m), a 방향(°, 0 = 오른쪽, 시계 방향), w 화각(°), r 거리(m), p 프로그램 0~2, n 이름}]
+// 위치 정보라 공개 사본(open)·교원 사본(pub)에는 넣지 않는다(openJson·pubJson에서 비움). 프로그램 이름은 state.cctvP.
+const CC_COL = ['#e53935', '#1e88e5', '#2e9e5b'];
+let ccPlace = false, ccMoving = null, ccSel = null, ccLastP = 0;
+const ccProg = () => [0, 1, 2].map(k => (state.cctvP || [])[k] || `프로그램 ${k + 1}`);
+function ccMarks(f) {
+  let h = ''; for (const c of (state.cctv || []).filter(c => c.b === f.bld && c.f === f.name)) {
+    const col = CC_COL[c.p || 0], a = c.a * Math.PI / 180, hw = Math.min(c.w, 360) * Math.PI / 360, P = t => [(c.x + c.r * Math.cos(t)).toFixed(2), (c.y + c.r * Math.sin(t)).toFixed(2)].join(' ');
+    const fan = c.w >= 360 ? `<circle class="fan" cx="${c.x.toFixed(2)}" cy="${c.y.toFixed(2)}" r="${c.r}" fill="${col}" stroke="${col}"/>`
+      : `<path class="fan" fill="${col}" stroke="${col}" d="M${c.x.toFixed(2)} ${c.y.toFixed(2)}L${P(a - hw)}A${c.r} ${c.r} 0 ${c.w > 180 ? 1 : 0} 1 ${P(a + hw)}Z"/>`;
+    h += `<g class="ccv${ccSel === c.id ? ' on' : ''}">${fan}<g class="cam" data-cc="${c.id}" transform="translate(${c.x.toFixed(2)} ${c.y.toFixed(2)})"><title>CCTV${c.n ? ' ' + esc(c.n) : ''} · ${esc(ccProg()[c.p || 0])}</title><circle r=".62" fill="${col}" data-cc="${c.id}"/><path transform="rotate(${c.a})" d="M-.3 -.2h.42l.22 -.14v.68l-.22 -.14h-.42z"/></g>${c.n ? `<text x="${c.x.toFixed(2)}" y="${(c.y - .95).toFixed(2)}" font-size=".7" fill="${col}">${esc(c.n)}</text>` : ''}</g>`;
+  } return h;
+}
+function ccPoint(e) {   // 누른 자리 → (층 번호, 그 층 좌표). 보이는 층 그림 가운데 누른 자리를 품은(가장 가까운) 층
+  let best = null; for (const g of $('plan').querySelectorAll('g[data-fl]')) {
+    const m = g.getScreenCTM(); if (!m) continue; const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse()), bb = g.getBBox();
+    const d = Math.hypot(Math.max(bb.x - p.x, 0, p.x - bb.x - bb.width), Math.max(bb.y - p.y, 0, p.y - bb.y - bb.height));
+    if (!best || d < best.d) best = { d, fi: +g.dataset.fl, x: +p.x.toFixed(2), y: +p.y.toFixed(2) }; }
+  return best && best.d < 8 ? best : null;
+}
+function ccClick(e) {
+  const t = e.target.closest('[data-cc]'); if (t && !ccPlace && !ccMoving) { ccOpen(t.dataset.cc); return true; }
+  if (!ccPlace && !ccMoving) return false; const pt = ccPoint(e); if (!pt) return true; const f = state.floors[pt.fi];
+  applyRemote(); state.cctv = state.cctv || [];
+  if (ccMoving) { const c = state.cctv.find(c => c.id === ccMoving); ccMoving = null; if (c) { Object.assign(c, { b: f.bld, f: f.name, x: pt.x, y: pt.y }); save(); render(); ccOpen(c.id); } return true; }
+  const c = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), b: f.bld, f: f.name, x: pt.x, y: pt.y, a: 90, w: 90, r: 8, p: ccLastP, n: '' };
+  state.cctv.push(c); ccPlace = false; log(`CCTV 추가: ${f.bld} ${f.name}`); save(); render(); ccOpen(c.id); return true;
+}
+function ccOpen(id) { const c = (state.cctv || []).find(c => c.id === id); if (!c) return; ccSel = id;
+  $('ccWhere').textContent = `${c.b} ${c.f}`; $('cc-n').value = c.n || ''; for (const k of ['a', 'w', 'r']) $('cc-' + k).value = c[k]; ccOut(c);
+  $('cc-ps').innerHTML = ccProg().map((t, k) => `<button type="button" data-p="${k}" class="${(c.p || 0) === k ? 'on' : ''}" style="--c:${CC_COL[k]}"><i></i>${esc(t)}</button>`).join('');
+  if (!$('ccDlg').open) $('ccDlg').show(); render(); }
+const ccCur = () => (state.cctv || []).find(c => c.id === ccSel);
+const ccOut = c => { $('cc-ao').textContent = c.a + '°'; $('cc-wo').textContent = c.w >= 360 ? '360°' : c.w + '°'; $('cc-ro').textContent = c.r + 'm'; };
+for (const k of ['a', 'w', 'r']) { $('cc-' + k).addEventListener('input', () => { const c = ccCur(); if (!c) return; c[k] = +$('cc-' + k).value; ccOut(c); render(); }); $('cc-' + k).addEventListener('change', () => save()); }
+$('cc-n').addEventListener('input', () => { const c = ccCur(); if (c) { c.n = $('cc-n').value.trim(); render(); } }); $('cc-n').addEventListener('change', () => save());
+$('cc-ps').onclick = e => { const b = e.target.closest('[data-p]'), c = ccCur(); if (!b || !c) return; c.p = ccLastP = +b.dataset.p; for (const x of $('cc-ps').children) x.classList.toggle('on', x === b); save(); render(); };
+$('ccDel').onclick = () => { const c = ccCur(); if (!c || !confirm(`이 CCTV${c.n ? '(' + c.n + ')' : ''}를 지웁니다. 계속할까요?`)) return;
+  state.cctv = state.cctv.filter(x => x !== c); log(`CCTV 삭제: ${c.b} ${c.f}${c.n ? ' ' + c.n : ''}`); $('ccDlg').close(); save(); };
+$('ccMv').onclick = () => { const c = ccCur(); if (!c) return; ccMoving = c.id; $('ccDlg').close(); ccMoving = c.id; render(); };
+$('ccDlg').addEventListener('close', () => { ccSel = null; render(); });
+$('acTot').addEventListener('click', e => {
+  if (e.target.closest('#ccAdd')) { ccPlace = !ccPlace; ccMoving = null; if ($('ccDlg').open) $('ccDlg').close(); return render(); }
+  const p = e.target.closest('[data-ccp]'); if (p && !ro()) { const k = +p.dataset.ccp, v = (prompt('CCTV 프로그램 이름', ccProg()[k]) || '').trim(); if (!v) return; state.cctvP = ccProg(); state.cctvP[k] = v; save(); render(); }
+});
 // 물품 추가 창(사용자 요청 2026-11-30: 팝업으로, 조달코드는 비워도 됨)
 let itFor = '';
 $('it-n').onchange = () => { const v = $('it-n').value.trim(), hit = v && state.items.find(it => it.n === v && it.c); if (hit && !$('it-c').value.trim()) $('it-c').value = hit.c; };   // 대장에 있는 이름이면 그 조달코드를 채워 준다
