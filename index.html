@@ -179,7 +179,16 @@
   .sc-item .sc-what { word-break:break-all; white-space:pre-wrap; } .sc-item { padding-right:84px; }
   .sc-item .sc-rep { font-size:11px; color:#2456b3; font-weight:600; white-space:nowrap; } .sc-item .sc-btns { position:absolute; top:6px; right:6px; display:flex; flex-direction:column; gap:4px; } .sc-item .sc-btns button { padding:1px 8px; font-size:11px; }
   .sc-form select { min-width:0; } .sc-form .sc-row .sc-untl { color:var(--sub); font-size:12px; } .sc-form .sc-row:has(#sc-rep) { flex-wrap:wrap; } .sc-form #sc-rep { flex:1 1 100%; } .sc-form #sc-until { flex:1; width:auto; min-width:0; }   /* 반복 끝 날은 다음 줄 */
-  #acTot .scnav { display:inline-flex; gap:4px; align-items:center; } #acTot .scnav button { padding:2px 8px; font-size:12px; } #acTot .scnav input { padding:2px 4px; font-size:13px; } #acTot b.ps { color:#2456b3; background:#e8f0fe; }
+  /* 일정 보기 날짜 고르기: ◀ 날짜 ▶ 를 한 덩어리로, 글자는 위아래 가운데(사용자 요청 2026-11-30) */
+  #acTot:has(.scnav) { align-items:center; }
+  #acTot .scnav { display:inline-flex; align-items:stretch; height:30px; border:1px solid var(--line); border-radius:8px; background:var(--surface); overflow:hidden; }
+  #acTot .scnav button { display:inline-flex; align-items:center; justify-content:center; min-width:30px; height:100%; padding:0 8px; margin:0; border:0; border-radius:0; background:transparent; font-size:11px; line-height:1; color:var(--sub); }
+  #acTot .scnav button:hover { background:var(--accent-soft); color:var(--accent); }
+  #acTot .scnav button + input, #acTot .scnav input + button { border-left:1px solid var(--line); }
+  #acTot .scnav button[data-scd="0"] { border-left:1px solid var(--line); font-size:12px; font-weight:600; color:var(--accent); }
+  #acTot .scnav input { height:100%; box-sizing:border-box; margin:0; padding:0 8px; border:0; border-radius:0; background:transparent; font:inherit; font-size:13px; color:var(--ink); }
+  #acTot .scnav input:focus { outline:none; background:#f5f8fe; }
+  #acTot .scnav + b.ps { display:inline-flex; align-items:center; height:30px; box-sizing:border-box; padding-top:0; padding-bottom:0; } #acTot b.ps { color:#2456b3; background:#e8f0fe; }
   #panel .sc-item + .f, #panel .sc-pastbtn + .f { margin-top:14px; }
   .sc-pastbtn { margin-top:6px; padding:2px 10px; font-size:12px; } .sc-none { margin:4px 0 0; }
   .req-form { display:grid; gap:6px; padding:9px; border:1px solid #f3b8ae; border-radius:6px; background:#fff8f6; }
