@@ -129,7 +129,7 @@
   /* 보기 전용(함께 쓰기 암호 없음): 순수 배치도만 — 통계·보수요청·면적표·물품·이력과 고치는 단추를 숨긴다 */
   body.ro :is(#stats, main ~ section, #setMenu, #reqJump, #scJump, #wkJump, #vWork, #vSch, #vCctv, #ccDlg, #csvBtn, #saveBtn, #itemBtn, #loadBtn, #itemClear, #editLbl, #locOk, [data-acadd], [data-acdel], [data-itadd], [data-itdel], [data-reqadd], [data-reqdone], [data-reqdel], [data-rq], #log [data-del]) { display:none !important; }
   /* 교원(보수요청만): 고치는 단추·행정실용 화면을 숨긴다. 실 정보 창에는 이름·면적·보수요청만 */
-  body.tch :is(#stats, main ~ section, #setMenu, #wkJump, #vWork, #wkMulti, #editLbl, #locOk, [data-reqdone], [data-reqmemo], [data-rq], [data-rm], .mx, [data-acadd], [data-acdel], #panel .wk-head, #panel .wk-item, #panel .wk-note, #panel .acs) { display:none !important; }
+  body.tch :is(#stats, main ~ section, #setMenu, #wkJump, #vWork, #vCctv, #ccDlg, #wkMulti, #editLbl, #locOk, [data-reqdone], [data-reqmemo], [data-rq], [data-rm], .mx, [data-acadd], [data-acdel], #panel .wk-head, #panel .wk-item, #panel .wk-note, #panel .acs) { display:none !important; }
   body.tch #panel .f > :not([for=i-memo]):not(#i-memo) { display:none !important; }   /* 교원: 입력 칸은 메모만 */
   body.ro #panel :is(input, select, textarea):disabled { opacity:1; color:var(--ink); background:var(--sheet); -webkit-text-fill-color:var(--ink); }
   body.ro #panel :disabled::placeholder { -webkit-text-fill-color:transparent; color:transparent; }
