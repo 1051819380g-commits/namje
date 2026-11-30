@@ -172,13 +172,13 @@
   /* 사용일정 */
   .sc-btn { color:#2456b3; background:#f2f6ff; border-color:#b9cdf0; margin-left:6px; } .sc-btn:hover { background:#e3ecfd; border-color:#8fb0e8; }
   .sc-head { margin-top:14px; } .sc-form { display:grid; gap:6px; padding:9px; margin-bottom:6px; border:1px solid #b9cdf0; border-radius:6px; background:#f5f8fe; }
-  .sc-form .sc-row { display:flex; gap:6px; align-items:center; } .sc-form .sc-row input[type=date] { flex:1.4; min-width:0; } .sc-form .sc-row input[type=time] { flex:1; min-width:0; }
+  .sc-form .sc-row { display:flex; gap:6px; align-items:center; } .sc-form .sc-row input[type=date] { flex:1.4; min-width:0; } .sc-form .sc-row input[type=time] { flex:1; min-width:0; width:auto; }   /* 실 정보 창은 좁아서 날짜는 한 줄, 시작–끝 시간은 다음 줄(사용자 제보 2026-11-30: 화면 밖으로 넘침) */
   .sc-form input, .sc-form textarea { width:100%; box-sizing:border-box; } .sc-form .rb { display:flex; gap:6px; justify-content:flex-end; }
   .sc-item { position:relative; padding:6px 52px 6px 9px; margin-top:6px; border:1px solid var(--line); border-left:3px solid #3b6fd1; border-radius:6px; font-size:13px; line-height:1.5; }
   .sc-item.today { background:#f2f6ff; } .sc-item.past { border-left-color:var(--line-strong); color:var(--sub); } .sc-item .sc-when em { font-style:normal; font-size:11px; font-weight:700; color:#fff; background:#3b6fd1; border-radius:8px; padding:0 6px; margin-left:4px; }
   .sc-item .sc-what { word-break:break-all; white-space:pre-wrap; } .sc-item { padding-right:84px; }
   .sc-item .sc-rep { font-size:11px; color:#2456b3; font-weight:600; white-space:nowrap; } .sc-item .sc-btns { position:absolute; top:6px; right:6px; display:flex; flex-direction:column; gap:4px; } .sc-item .sc-btns button { padding:1px 8px; font-size:11px; }
-  .sc-form select { min-width:0; } .sc-form .sc-row .sc-untl { color:var(--sub); font-size:12px; }
+  .sc-form select { min-width:0; } .sc-form .sc-row .sc-untl { color:var(--sub); font-size:12px; } .sc-form .sc-row:has(#sc-rep) { flex-wrap:wrap; } .sc-form #sc-rep { flex:1 1 100%; } .sc-form #sc-until { flex:1; width:auto; min-width:0; }   /* 반복 끝 날은 다음 줄 */
   #acTot .scnav { display:inline-flex; gap:4px; align-items:center; } #acTot .scnav button { padding:2px 8px; font-size:12px; } #acTot .scnav input { padding:2px 4px; font-size:13px; } #acTot b.ps { color:#2456b3; background:#e8f0fe; }
   #panel .sc-item + .f, #panel .sc-pastbtn + .f { margin-top:14px; }
   .sc-pastbtn { margin-top:6px; padding:2px 10px; font-size:12px; } .sc-none { margin:4px 0 0; }
@@ -1360,7 +1360,7 @@ function scHtml(i, rk) {
   const now = new Date(), hh = String(Math.min(22, now.getHours() + 1)).padStart(2, '0');
   if (scForm !== rk && !all.length) return '';   // 일정이 없으면 칸을 숨긴다(이름 옆 📅 단추로 적는다)
   return `<h2 class="it-head sc-head"><span>📅 사용일정 ${up.length ? up.length + '건' : ''}</span></h2>
-  ${scForm === rk ? `<div class="sc-form"><div class="sc-row"><input type="date" id="sc-d" value="${t}" min="${t}" aria-label="날짜"><input type="time" id="sc-s" value="${hh}:00" step="600" aria-label="시작"><span>–</span><input type="time" id="sc-e" value="${String(+hh + 1).padStart(2, '0')}:00" step="600" aria-label="끝"></div>
+  ${scForm === rk ? `<div class="sc-form"><input type="date" id="sc-d" value="${t}" min="${t}" aria-label="날짜"><div class="sc-row"><input type="time" id="sc-s" value="${hh}:00" step="600" aria-label="시작"><span>–</span><input type="time" id="sc-e" value="${String(+hh + 1).padStart(2, '0')}:00" step="600" aria-label="끝"></div>
     <div class="sc-row"><select id="sc-rep" aria-label="반복"><option value="">반복 안 함</option><option value="w">매주 반복</option><option value="mn">매월 반복</option><option value="ml" hidden disabled>매월 마지막 요일</option></select><span class="sc-untl" hidden>끝</span><input type="date" id="sc-until" aria-label="반복 끝 날" hidden></div>
     <input id="sc-who" placeholder="누가 (이름·부서)" value="${esc(lsv(KEY + '-who') || '')}"><textarea id="sc-t" rows="2" placeholder="왜 (예: 3학년 학부모 상담, 동아리 회의)"></textarea>
     <div class="rb"><button type="button" data-sccancel>취소</button><button type="button" class="primary" data-scsave>등록</button></div></div>` : ''}
