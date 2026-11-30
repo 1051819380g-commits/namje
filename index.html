@@ -442,6 +442,13 @@
     header.open .bar > .grp.push > * { width:100%; box-sizing:border-box; justify-content:center; text-align:center; margin:0; }
     header.open .bar > .grp.push > [hidden], header.open .bar > .grp.push > input[type=file] { display:none; }
     #setMenu summary { display:block; text-align:center; }
+    /* 휴대폰(사용자 요청 2026-11-30): 메뉴 단추를 없애고 그 자리에 암호 단추. 행정실은 ⚙(설정)도 첫 줄에. 보기 탭·합계는 늘 보이고, 도면 크기·층 간격 막대(두 손가락으로 대신)·벽 편집은 숨긴다 */
+    #menuBtn { display:none !important; }
+    header .bar > .brand { order:0; } #reqJump { order:1; } #scJump { order:2; } #wkJump { order:3; } header .bar > #grpL { order:4; } header .bar > .grp.push:not(#grpL) { order:5; } header .bar > .tabrow { order:10; }
+    header .bar > .grp.push, header:not(.open) .bar > .grp.push { display:flex !important; width:auto !important; margin:0 !important; flex:none; gap:6px; }
+    header .bar > .grp.push > #syncBtn, header .bar > .grp.push #setMenu summary { padding:4px 7px; font-size:12px; letter-spacing:-.2px; white-space:nowrap; }
+    header .bar > .grp.push #setMenu summary { font-size:0; } header .bar > .grp.push #setMenu summary::before { content:'⚙'; font-size:14px; }
+    header .bar + .bar, header:not(.open) .bar + .bar { display:flex !important; } header .bar + .bar :is(.zoom, #gapLbl, #editLbl, #syncState) { display:none !important; }
     header .bar + .bar { gap:8px 10px; }
     header .bar + .bar > .seg { display:flex; max-width:100%; overflow-x:auto; scrollbar-width:none; } header .bar + .bar > .seg > * { flex:none; }
     #syncState { font-size:11px; }
@@ -1888,7 +1895,7 @@ const tkey = () => role === 'teacher' ? pw : role === 'admin' ? state.tpw || '' 
 const KEYOK = /^[A-Za-z0-9_-]+$/, syncOn = () => '연결됨';
 if (KEYOK.test(location.hash.slice(1))) { pw = location.hash.slice(1); lsv(KEY + '-pw', pw); } // 주소 끝에 #암호를 붙인 링크로 열면 암호를 묻지 않는다
 // 단추에는 지금 권한을, 그 옆에는 상태(저장됨·올리는 중 등)를 적는다
-const syncMsg = t => { $('syncBtn').textContent = role === 'teacher' ? '✅ 인증됨' : '🔑 암호 입력' + (role === 'admin' ? ' · 행정실' : ''); /* 교원 암호로 들어오면 '인증됨'(사용자 요청 2026-11-30) */ const m = t.replace('함께 쓰기: ', ''); $('syncState').textContent = /^(연결됨|배치도만 보는 중|저장됨|올리는 중…|잇는 중…)$/.test(m) ? '' : m; };   // 평소 상태(연결됨·배치도만 보는 중·저장됨 등)는 띄우지 않고, 문제가 있을 때만 적는다(사용자 요청 2026-11-28)
+const syncMsg = t => { $('syncBtn').textContent = role === 'teacher' ? '✅ 인증됨' : phone() ? (role === 'admin' ? '🔑 행정실' : '🔑 암호') : '🔑 암호 입력' + (role === 'admin' ? ' · 행정실' : ''); /* 교원 암호로 들어오면 '인증됨'(사용자 요청 2026-11-30) */ const m = t.replace('함께 쓰기: ', ''); $('syncState').textContent = /^(연결됨|배치도만 보는 중|저장됨|올리는 중…|잇는 중…)$/.test(m) ? '' : m; };   // 평소 상태(연결됨·배치도만 보는 중·저장됨 등)는 띄우지 않고, 문제가 있을 때만 적는다(사용자 요청 2026-11-28)
 const typing = () => $('panel').contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
 // 암호 입력: 누를 때마다 묻고, 마지막에 넣은 암호의 권한으로 쓴다. 비워서 확인하면 암호를 지우고 기본 도면으로 돌아간다.
 function askPw() {
