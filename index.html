@@ -2127,12 +2127,28 @@ addEventListener('pointermove', e => {
 });
 addEventListener('pointerup', () => { if (drag && drag.moved) { dragged = true; setTimeout(() => { dragged = false; }); } drag = null; $('plan').classList.remove('moving'); });
 // 전체 배치에서 건물로 들어가기: 건물 전체 층 보기로 넘어가되, 누른 층이 한 화면에 차는 크기로 맨 위에 보이게 한다. 고른 실은 그대로 둔다.
-function siteEnter(fi) { const b = state.floors[fi].bld; site = false; allView = true; open = school(b); cur = fi; if (!findSel()) sel = null; render(); autoZoom(cur); scrollTo(0, 0); }
-$('plan').ondblclick = e => { const fi = e.target.dataset.f; if (site && fi != null) siteEnter(+fi); };
+let lastTap = null;
+function siteEnter(fi, k) { lastTap = null; const b = state.floors[fi].bld; site = false; allView = true; open = school(b); cur = fi; if (!findSel()) sel = null; render(); autoZoom(cur); scrollTo(0, 0); if (k !== undefined) zoomFloor(fi, k); }
+// 두 번 눌러 들어왔을 때: 그 층을 크게(층 높이가 상자의 휴대폰 75%·PC 45%, 도면 크기 최대 300%) 키우고, 누른 실을 가운데에 둔다(사용자 요청 2026-11-30)
+function zoomFloor(fi, k) {
+  const box = $('planbox'), z = $('zoom'), g = $('plan').querySelector(`g[data-fl="${fi}"]`); if (!g) return;
+  const bh = box.clientHeight, h0 = g.getBoundingClientRect().height; if (!h0) return;
+  z.value = Math.min(+z.max, Math.max(+z.value, Math.floor(+z.value * bh * (phone() ? .75 : .45) / h0))); fitPlan();
+  const br = box.getBoundingClientRect(), gr = g.getBoundingClientRect(), t = (k && g.querySelector(`[data-k="${k}"]`)) || g, tr = t.getBoundingClientRect();
+  box.scrollTop += gr.top - br.top - 12; const pn = $('panel').getBoundingClientRect(), rt = !phone() && pn.width && pn.left > br.left && pn.left < br.right ? pn.left - 8 : br.right;   // 오른쪽 정보 창에 가리지 않는 폭의 가운데
+  box.scrollLeft += tr.left + tr.width / 2 - (br.left + rt) / 2;
+  const t2 = t.getBoundingClientRect(), rest = t2.left + t2.width / 2 - (br.left + rt) / 2; if (rest > 1) setOff(-Math.round(rest), 0);   // 끝에 있는 실은 스크롤로 다 못 가는 만큼 도면을 밀어 가운데로
+}
+$('plan').ondblclick = e => { const fi = e.target.dataset.f; if (site && fi != null && lastTap !== null) siteEnter(+fi, e.target.dataset.k || ''); };
 $('plan').onclick = e => {
   if (site) {          // 전체 배치: 실을 누르면 그 실이 선택된다(전체 배치에 그대로 머문다 — 사용자 요청 2026-11-27). 그 건물로 들어가려면 두 번 누른다.
     const fi = e.target.dataset.f, k = e.target.dataset.k; if (dragged || fi == null) return;
-    if (k) { cur = +fi; sel = k; multi.clear(); return render(); }
+    // 두 번 누르기는 여기서 직접 잡는다: 첫 번째 누름에서 실을 고르며 도면을 다시 그리면 브라우저의 dblclick이 사라지기 때문(휴대폰 두 번 톡도 같음)
+    const now = Date.now(); if (lastTap && lastTap.fi === +fi && now - lastTap.t < 400) { clearTimeout(lastTap.tm); lastTap = null; return siteEnter(+fi, k || ''); }
+    const pick = () => { if (k) { cur = +fi; sel = k; multi.clear(); render(); } else siteEnter(+fi); };
+    // 휴대폰은 실을 고르면 실 정보 창이 화면을 덮어 두 번째 톡이 도면에 닿지 않는다 → 두 번째 톡을 잠깐(0.35초) 기다렸다가 고른다
+    if (phone()) { lastTap = { fi: +fi, t: now, tm: setTimeout(() => { lastTap = null; pick(); }, 350) }; return; }
+    lastTap = { fi: +fi, t: now }; return pick();
     return siteEnter(+fi);
   }
   const t = e.target, pc = cur;
