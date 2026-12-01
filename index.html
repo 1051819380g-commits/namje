@@ -1967,16 +1967,18 @@ function applyTw(s) { let d; try { d = JSON.parse(s); } catch (e) { return; }
   state.items = Array.isArray(d.items) ? d.items : []; const m = d.memo || {}; for (const f of state.floors) for (const r of roomsOf(f)) r.info.memo = m[twRef(f, r)] || ''; }
 // 한 번만: REQ_WIPE 날짜까지 올라온 보수요청(시험분)을 모두 지운다(사용자 요청 2026-11-27). 붙은 사진과 변경 이력의 보수요청 줄도 같이 지운다.
 // 보수요청은 화면에서 지울 수 없게 해 두었으므로, 이렇게 행정실 화면이 열릴 때 한 번 치운다. 치웠다는 표시는 state.reqWiped에 남긴다.
-const REQ_WIPE = '2026-11-27'; let wiping = false;
+const REQ_WIPE = '2026-12-01', WIPE_MS = Date.parse('2026-12-01T10:00:00+09:00'); let wiping = false;   /* 두 번째 정리(사용자 요청 2026-12-01 09:54): 그 시각 전에 만든 보수요청은 모두 시험분 — 지우기 전에 건수를 보여 주고 묻는다 */
 async function wipeOldReqs() {
   if (role !== 'admin' || wiping || state.reqWiped === REQ_WIPE) return; const tk = tkey(); if (tk && (!reqReady || needAttach)) return; wiping = true;
   try {
-    const old = q => !q.sc && !(q.d > REQ_WIPE), t = Date.now(), body = {};
-    if (tk) { for (const id of Object.keys(reqStore)) { const n = reqStore[id]; if (!n || !old(n)) continue; body['req/' + tk + '/' + id] = null; for (const p of n.ph || []) if (phOk(p)) body['photo/' + p] = null; }
+    const born = id => parseInt(String(id || '').slice(0, 8), 36), old = (q, id) => !q.sc && (born(id) ? born(id) < WIPE_MS : !(q.d > REQ_WIPE)), t = Date.now(), body = {};
+    const n0 = tk ? Object.entries(reqStore).filter(([id, n]) => n && old(n, id)).length : state.floors.reduce((a, f) => a + roomsOf(f).reduce((b, r) => b + (r.info.reqs || []).filter(q => old(q, q.id)).length, 0), 0);
+    if (n0 && !confirm(`시험으로 올린 보수요청 ${n0}건(완료 포함)과 붙은 사진을 모두 지웁니다.\n지우면 되돌릴 수 없습니다. 지울까요?`)) { state.reqWiped = REQ_WIPE; save(); return; }
+    if (tk) { for (const id of Object.keys(reqStore)) { const n = reqStore[id]; if (!n || !old(n, id)) continue; body['req/' + tk + '/' + id] = null; for (const p of n.ph || []) if (phOk(p)) body['photo/' + p] = null; }
       if (Object.keys(body).length) { const r = await fetch(DB + '/.json', { method: 'PATCH', body: JSON.stringify({ ...body, ['gate/' + pw]: t }) }); if (!r.ok) return; }
       for (const k of Object.keys(body)) if (k.startsWith('req/')) delete reqStore[k.split('/')[2]];
       attachReqs(); }
-    else for (const f of state.floors) for (const r of roomsOf(f)) if (r.info.reqs) { r.info.reqs = r.info.reqs.filter(q => !old(q)); if (!r.info.reqs.length) delete r.info.reqs; }   // 교원 암호를 아직 안 정했으면 본 자료 안의 것을 지운다
+    else for (const f of state.floors) for (const r of roomsOf(f)) if (r.info.reqs) { r.info.reqs = r.info.reqs.filter(q => !old(q, q.id)); if (!r.info.reqs.length) delete r.info.reqs; }   // 교원 암호를 아직 안 정했으면 본 자료 안의 것을 지운다
     state.log = state.log.filter(l => !(/^보수요청/.test(l.t) && !(l.d > REQ_WIPE))); state.reqWiped = REQ_WIPE; save(); render();
   } catch (e) {} finally { wiping = false; }
 }
