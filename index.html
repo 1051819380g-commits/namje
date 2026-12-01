@@ -300,7 +300,7 @@
   table.its button { padding:0 7px; color:var(--sub); } table.its .itc { display:block; font-size:11px; color:var(--sub); }   /* 조달코드 */
   /* CCTV(사용자 요청 2026-11-30): 촬영 방향은 반투명 부채꼴, 프로그램별 3색 */
   .ccv path.fan, .ccv circle.fan, .ccv polygon.fan { fill-opacity:.18; stroke-opacity:.55; stroke-width:.08; pointer-events:none; }
-  .ccv .cam { cursor:default; } #plan.ccedit .ccv .cam { cursor:move; touch-action:none; } .set-box #ccEditBtn.on { color:#b4401a; font-weight:700; background:#fff4f2; } .ccv .hitc { fill:transparent; stroke:none; pointer-events:none; } #plan.ccedit .ccv .hitc { pointer-events:all; } .ccv .hitc[data-cch] { cursor:grab; touch-action:none; }   /* 손가락으로도 잡히게 눈에 안 보이는 넓은 자리 */ .ccv .ccH { fill:#fff; stroke-width:.18; cursor:grab; touch-action:none; } .ccv .ccH:hover, .ccv.on .ccH { stroke-width:.26; } #ccDlg .cc-tip { margin:8px 0 0; font-size:12px; } .ccv .cam circle { stroke:#fff; stroke-width:.14; } .ccv .cam path { fill:#fff; pointer-events:none; }
+  .ccv .cam { cursor:default; } #plan.ccedit .ccv .cam { cursor:move; touch-action:none; } .set-box #pushBtn.on { color:#1b4f9c; font-weight:700; background:#eef4ff; } .set-box #ccEditBtn.on { color:#b4401a; font-weight:700; background:#fff4f2; } .ccv .hitc { fill:transparent; stroke:none; pointer-events:none; } #plan.ccedit .ccv .hitc { pointer-events:all; } .ccv .hitc[data-cch] { cursor:grab; touch-action:none; }   /* 손가락으로도 잡히게 눈에 안 보이는 넓은 자리 */ .ccv .ccH { fill:#fff; stroke-width:.18; cursor:grab; touch-action:none; } .ccv .ccH:hover, .ccv.on .ccH { stroke-width:.26; } #ccDlg .cc-tip { margin:8px 0 0; font-size:12px; } .ccv .cam circle { stroke:#fff; stroke-width:.14; } .ccv .cam path { fill:#fff; pointer-events:none; }
   .ccv.on path.fan, .ccv.on circle.fan { fill-opacity:.3; stroke-opacity:1; stroke-width:.14; } .ccv.on .cam circle { stroke:#16212e; stroke-width:.2; }
   .ccv text { font-weight:700; text-anchor:middle; paint-order:stroke; stroke:#fff; stroke-width:.25; pointer-events:none; }
   #plan.ccplace, #plan.ccplace .room { cursor:crosshair; }
@@ -505,6 +505,9 @@
         <button id="openLog">변경 이력</button>
         <hr>
         <button id="ccEditBtn" title="켜면 CCTV 보기에서 CCTV를 놓고·옮기고·돌리고·지울 수 있습니다">📹 CCTV 수정하기: 끔</button>
+        <hr>
+        <button id="pushBtn" title="새 보수요청이 올라오면 이 기기(휴대폰·PC)에 알림이 뜹니다. 아이폰은 홈 화면에 추가한 배치도에서만 됩니다">🔔 이 기기 알림 받기: 끔</button>
+        <button id="pushTest" hidden>알림 시험 보내기</button>
         <hr>
         <button id="itemBtn">물품대장 넣기</button>
         <button id="csvBtn">엑셀(CSV)로 내보내기</button>
@@ -2019,6 +2022,7 @@ async function push() {
     if (r.status === 401) { pw = ''; lsv(KEY + '-pw', ''); pwChanged(); return syncMsg('암호가 틀려 올리지 못했습니다 — 암호를 다시 넣으세요'); }
     if (!r.ok) throw new Error(r.status);
     if (reqOk) { for (const [id, [n, j]] of Object.entries(sent)) { reqSent[id] = j; reqStore[id] = n; } if (twNew) twSent = twNew; }
+    if (reqOk && tk && location.protocol === 'https:') for (const [id, [n]] of Object.entries(sent)) if (!n.sc && !n.done && !rqSaid.has(id) && Date.now() - parseInt(id.slice(0, 8), 36) < 15 * 60e3) { rqSaid.add(id); fetch(PUSH_API, { method: 'POST', body: JSON.stringify({ act: 'new', tk, id }), keepalive: true }).catch(() => {}); }   /* 방금 만든 보수요청이면 행정실 기기들에 알림(서버가 학교 자료에 실제로 있는지 보고 한 번만 보낸다) */
     if (Object.keys(main).length) mainSent = reqOk ? s : '';
     syncMsg('함께 쓰기: 저장됨' + note);
     if (src === 'old' && !note.startsWith('(예전')) tryMain('sec');   // 방금 암호 자리로 옮겼으면 이제 그 자리를 듣는다
@@ -2034,7 +2038,7 @@ function tryMain(kind) {
     syncMsg('이 암호로 저장된 자료가 없습니다 — 암호를 다시 넣으세요'); };
   const on = e => { if (es !== me) return; const d = JSON.parse(e.data); if (d.path !== '/') return; if (!d.data || !d.data.s) return none();
     const first = !got; got = true; pwAsk = ''; src = kind; role = kind === 'pub' ? 'teacher' : 'admin'; remote = mainSent = d.data.s;
-    if (first || !typing()) applyRemote(); if (first) { listenReq(); render(); wipeOldReqs(); } syncMsg(syncOn()); };
+    if (first || !typing()) applyRemote(); if (first) { listenReq(); render(); wipeOldReqs(); if (role === 'admin' && new URLSearchParams(location.search).has('rq')) { history.replaceState(null, '', location.pathname + location.hash); setTimeout(() => $('reqJump').click(), 900); } } syncMsg(syncOn()); };
   me.addEventListener('put', on); me.addEventListener('patch', on);
   me.onerror = () => { if (es !== me) return; if (!got) return none(); syncMsg('함께 쓰기: 연결 끊김, 다시 잇는 중…'); };
 }
@@ -2340,6 +2344,31 @@ $('rn-save').onclick = () => {
   const pf = [...$('rn-ph').files]; $('rn-ph').value = ''; phzLabel($('rn-ph').parentNode);
   $('rn-text').value = ''; $('reqNew').open = false; save(); render(); phAttach(fi, key, r.info.reqs.length - 1, pf);
 };
+// 보수요청 알림(웹 푸시, 사용자 요청 2026-12-01): 행정실 암호로 들어온 기기만 켤 수 있다. 서버 쪽은 functions/api/push.js
+const PUSH_API = '/api/push', rqSaid = new Set(); let pushSub = null;
+const pushOk = () => location.protocol === 'https:' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const isIos = () => /iP(hone|ad|od)/.test(navigator.platform) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
+const homeApp = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+const keyBytes = k => { k = k.replace(/-/g, '+').replace(/_/g, '/'); return Uint8Array.from(atob(k + '='.repeat((4 - k.length % 4) % 4)), c => c.charCodeAt(0)); };
+function pushLbl() { $('pushBtn').textContent = '🔔 이 기기 알림 받기: ' + (pushSub ? '켬' : '끔'); $('pushBtn').classList.toggle('on', !!pushSub); $('pushTest').hidden = !pushSub; }
+if (pushOk()) navigator.serviceWorker.getRegistration().then(r => r && r.pushManager.getSubscription()).then(s => { pushSub = s || null; pushLbl(); }).catch(() => {});
+$('pushBtn').onclick = async () => {
+  if (ro()) return;
+  if (pushSub) { const ep = pushSub.endpoint; await pushSub.unsubscribe().catch(() => {}); pushSub = null; pushLbl(); fetch(PUSH_API, { method: 'POST', body: JSON.stringify({ act: 'unsub', pw, endpoint: ep }) }).catch(() => {}); return alert('이 기기에서는 이제 알림을 받지 않습니다.'); }
+  if (isIos() && !homeApp()) return alert('아이폰은 이렇게 켜 주세요.\n1) 사파리 아래 공유 단추(□↑) → "홈 화면에 추가"\n2) 홈 화면의 "배치도" 아이콘으로 열기\n3) 행정실 암호 → ⚙ → 🔔 알림 받기');
+  if (!pushOk()) return alert('이 브라우저에서는 알림을 받을 수 없습니다. 크롬·엣지·삼성 인터넷에서 열어 주세요.');
+  const perm = await Notification.requestPermission();   /* 누른 그 자리에서 바로 물어야 아이폰이 허락 창을 띄운다 */
+  if (perm !== 'granted') return alert('알림이 허용되지 않았습니다. 휴대폰(또는 브라우저) 설정에서 이 사이트의 알림을 허용한 뒤 다시 눌러 주세요.');
+  try {
+    const reg = await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready;
+    const k = await (await fetch(PUSH_API)).json(); if (!k.key) throw new Error(k.error || '서버 준비 안 됨');
+    const s = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(k.key) });
+    const r = await fetch(PUSH_API, { method: 'POST', body: JSON.stringify({ act: 'sub', pw, sub: s.toJSON() }) });
+    if (!r.ok) { const e = await r.json().catch(() => ({})); await s.unsubscribe().catch(() => {}); throw new Error(e.error || r.status); }
+    pushSub = s; pushLbl(); alert('이 기기에서 새 보수요청 알림을 받습니다.\n⚙ → "알림 시험 보내기"로 확인해 보세요.');
+  } catch (e) { alert('알림을 켜지 못했습니다: ' + (e.message || e)); }
+};
+$('pushTest').onclick = async () => { try { const r = await (await fetch(PUSH_API, { method: 'POST', body: JSON.stringify({ act: 'test', pw }) })).json(); alert(r.error ? '보내지 못함: ' + r.error : `시험 알림을 보냈습니다 (받는 기기 ${r.n}대 중 ${r.ok}대 성공).`); } catch (e) { alert('보내지 못함: ' + (e.message || e)); } };
 $('reqJump').onclick = () => { fillReqNew(); renderReqs(); $('reqDlg').showModal(); $('reqDlg').scrollTop = 0; };
 // 목록 인쇄: 창에 보이는 표를 그대로 옮겨 찍는다(단추 칸은 .noprint라 빠진다)
 function printList(title, cnt, rows) {
