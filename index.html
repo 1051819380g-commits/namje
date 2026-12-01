@@ -52,6 +52,8 @@
   button:hover { background:var(--accent-soft); border-color:var(--line-strong); }
   button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
   button.primary:hover { background:#163f7d; }
+  button.primary.danger { background:#c62828; border-color:#c62828; } button.primary.danger:hover { background:#a51f1f; }
+  #askDlg { width:min(420px, calc(100vw - 32px)); box-sizing:border-box; } #askMsg { margin:0 0 14px; white-space:pre-wrap; word-break:keep-all; overflow-wrap:anywhere; line-height:1.55; max-height:55vh; overflow:auto; }
   .seg { display:inline-flex; background:var(--paper); border:1px solid var(--line); border-radius:8px; padding:2px; }
   .seg button { border:0; background:transparent; border-radius:6px; padding:4px 12px; color:var(--sub); }
   .seg button:hover { color:var(--ink); background:transparent; }
@@ -128,9 +130,9 @@
   .f input:hover, .f select:hover, .f textarea:hover { border-color:var(--line-strong); }
   .f textarea { resize:vertical; }
   /* 보기 전용(함께 쓰기 암호 없음): 순수 배치도만 — 통계·보수요청·면적표·물품·이력과 고치는 단추를 숨긴다 */
-  body.ro :is(#stats, main ~ section, #setMenu, #reqJump, #scJump, #wkJump, #vWork, #vSch, #vCctv, #ccDlg, #csvBtn, #saveBtn, #itemBtn, #loadBtn, #itemClear, #editLbl, #locOk, [data-acadd], [data-acdel], [data-itadd], [data-itdel], [data-reqadd], [data-reqdone], [data-reqdel], [data-rdel], [data-rq], #log [data-del]) { display:none !important; }
+  body.ro :is(#stats, main ~ section, #setMenu, #reqJump, #scJump, #wkJump, #vWork, #vSch, #vCctv, #ccDlg, #csvBtn, #saveBtn, #itemBtn, #loadBtn, #itemClear, #editLbl, #locOk, [data-acadd], [data-acdel], [data-itadd], [data-itdel], [data-reqadd], [data-reqdone], [data-reqdel], [data-rdel], [data-rq], #reqXls, #log [data-del]) { display:none !important; }
   /* 교원(보수요청만): 고치는 단추·행정실용 화면을 숨긴다. 실 정보 창에는 이름·면적·보수요청만 */
-  body.tch :is(#stats, main ~ section, #setMenu, #wkJump, #vAc, #vWork, #vCctv, #ccDlg, #wkMulti, #editLbl, #locOk, [data-reqdone], [data-reqdel], [data-rdel], [data-reqmemo], [data-rq], [data-rm], .mx, [data-acadd], [data-acdel], #panel .wk-head, #panel .wk-item, #panel .wk-note, #panel .acs) { display:none !important; }
+  body.tch :is(#stats, main ~ section, #setMenu, #wkJump, #vAc, #vWork, #vCctv, #ccDlg, #wkMulti, #editLbl, #locOk, [data-reqdone], [data-reqdel], [data-rdel], #reqXls, [data-reqmemo], [data-rq], [data-rm], .mx, [data-acadd], [data-acdel], #panel .wk-head, #panel .wk-item, #panel .wk-note, #panel .acs) { display:none !important; }
   body.tch #panel .f > :not([for=i-memo]):not(#i-memo) { display:none !important; }   /* 교원: 입력 칸은 메모만 */
   body.ro #panel :is(input, select, textarea):disabled { opacity:1; color:var(--ink); background:var(--sheet); -webkit-text-fill-color:var(--ink); }
   body.ro #panel :disabled::placeholder { -webkit-text-fill-color:transparent; color:transparent; }
@@ -557,7 +559,7 @@
   <div class="sn-f"><label for="sn-who">누가</label><input id="sn-who" placeholder="이름·부서"></div>
   <div class="sn-f"><label for="sn-t">왜</label><textarea id="sn-t" rows="2" placeholder="예: 3학년 학부모 상담, 동아리 회의"></textarea></div>
   <div class="sn-act"><button type="button" id="sn-cancel">취소</button><button type="button" class="primary" id="sn-save">등록</button></div></div></details><div id="scList"></div></dialog>
-<dialog id="reqDlg"><div class="sec-head"><h2>🚨 보수요청 목록 <span id="reqCnt" class="hint"></span></h2><div class="seg" id="reqView"><button data-rv="open">진행 중</button><button data-rv="all">전체</button></div><button id="reqPrint" title="지금 보이는 목록(진행 중 또는 전체)을 인쇄합니다">인쇄</button><button class="p-close" id="reqClose" aria-label="닫기" title="닫기 (Esc)">×</button></div><details id="reqNew" class="noprint"><summary>＋ 보수요청 등록</summary><div class="req-form"><div class="rsel"><select id="rn-b" aria-label="건물"></select><select id="rn-f" aria-label="층"></select><select id="rn-r" aria-label="실"></select></div><textarea id="rn-text" rows="2" placeholder="보수할 내용 (예: 형광등 2개 나감, 출입문 손잡이 흔들림)"></textarea><input id="rn-who" placeholder="요청자 (이름·부서)"><div class="phz"><input type="file" id="rn-ph" accept="image/*" multiple hidden><span class="phz-t" data-t="📷 눌러서 고르거나 끌어다 놓기 · 3장까지 · 학생 얼굴·개인정보 사진 금지">📷 눌러서 고르거나 끌어다 놓기 · 3장까지 · 학생 얼굴·개인정보 사진 금지</span></div><div class="rb"><button type="button" id="rn-cancel">취소</button><button type="button" class="primary" id="rn-save">등록</button></div></div></details><div id="reqList"></div></dialog>
+<dialog id="reqDlg"><div class="sec-head"><h2>🚨 보수요청 목록 <span id="reqCnt" class="hint"></span></h2><div class="seg" id="reqView"><button data-rv="open">진행 중</button><button data-rv="all">전체</button></div><button id="reqXls" title="지금 보이는 목록(진행 중 또는 전체)을 엑셀에서 열 수 있는 파일(CSV)로 내려받습니다">엑셀</button><button id="reqPrint" title="지금 보이는 목록(진행 중 또는 전체)을 인쇄합니다">인쇄</button><button class="p-close" id="reqClose" aria-label="닫기" title="닫기 (Esc)">×</button></div><details id="reqNew" class="noprint"><summary>＋ 보수요청 등록</summary><div class="req-form"><div class="rsel"><select id="rn-b" aria-label="건물"></select><select id="rn-f" aria-label="층"></select><select id="rn-r" aria-label="실"></select></div><textarea id="rn-text" rows="2" placeholder="보수할 내용 (예: 형광등 2개 나감, 출입문 손잡이 흔들림)"></textarea><input id="rn-who" placeholder="요청자 (이름·부서)"><div class="phz"><input type="file" id="rn-ph" accept="image/*" multiple hidden><span class="phz-t" data-t="📷 눌러서 고르거나 끌어다 놓기 · 3장까지 · 학생 얼굴·개인정보 사진 금지">📷 눌러서 고르거나 끌어다 놓기 · 3장까지 · 학생 얼굴·개인정보 사진 금지</span></div><div class="rb"><button type="button" id="rn-cancel">취소</button><button type="button" class="primary" id="rn-save">등록</button></div></div></details><div id="reqList"></div></dialog>
 <dialog id="pwDlg"><form method="dialog">
   <h2>🔑 암호 입력</h2>
   <p class="hint" id="pwNow"></p>
@@ -588,6 +590,11 @@
 </form></dialog>
 <dialog id="wkList"><div class="sec-head"><h2>🔧 공사·하자보증 목록 <span id="wkCnt" class="hint"></span></h2><div class="seg" id="wkByV"><button data-wkby="">기한 순</button><button data-wkby="co">업체별</button></div><div class="seg" id="wkKindV"><button data-wkk="">전체</button><button data-wkk="공사">🔧 공사</button><button data-wkk="물품">📦 물품</button></div><div class="seg" id="wkView"><button data-wv="on">보증 중</button><button data-wv="exp">만료</button><button data-wv="all">전체</button></div><button id="wkPrint" title="지금 보이는 목록(보증 중·만료·전체)을 인쇄합니다">인쇄</button><button class="p-close" id="wkClose" aria-label="닫기" title="닫기 (Esc)">×</button></div>
 <div id="wkNew" class="noprint"><button type="button" class="primary" id="wn-add">＋ 하자보증 추가</button><span class="hint">추가 창에서 건물·층을 고르고 실을 여러 개 고를 수 있습니다.</span></div><div id="wkRows"></div></dialog>
+<dialog id="askDlg"><form method="dialog">
+  <h2 id="askTitle">확인</h2>
+  <p id="askMsg"></p>
+  <div class="acts"><button value="cancel" formnovalidate>취소</button><button value="ok" id="askOk" class="primary">확인</button></div>
+</form></dialog>
 <dialog id="doneDlg"><form method="dialog">
   <h2>보수요청 완료</h2>
   <p id="doneWhat" style="margin:0 0 10px; font-weight:600; white-space:pre-wrap; word-break:break-all;"></p>
@@ -1416,7 +1423,7 @@ function renderPanel() {
   <div class="p-name">${esc(i.name)}<button type="button" class="req-btn" data-reqadd title="이 실의 보수요청 적기">🚨 보수요청${openN ? ' ' + openN : ''}</button><button type="button" class="req-btn sc-btn" data-scadd title="이 실의 사용일정 적기">📅 사용일정${scUp(i) ? ' ' + scUp(i) : ''}</button></div>
   <div class="p-area"><b>${fmt(r.area)}㎡</b><span>${r.units ? unitLabel(r.units) + ' · ' : ''}${i.area !== '' ? `직접 입력 (계산값 ${fmt(r.calc)}㎡)` : '자동 계산'}</span></div>
   ${reqForm === rk || reqs.length ? `<div class="reqs">${reqForm === rk || openN ? wkNote(F, i) : ''}${reqForm === rk ? `<div class="req-form"><textarea id="r-text" rows="3" placeholder="보수할 내용 (예: 형광등 2개 나감, 출입문 손잡이 흔들림)"></textarea><input id="r-who" placeholder="요청자 (이름·부서)" value="${esc(lsv(KEY + '-who') || '')}"><div class="phz"><input type="file" id="r-ph" accept="image/*" multiple hidden><span class="phz-t" data-t="📷 눌러서 고르거나 끌어다 놓기 · 3장까지 · 학생 얼굴·개인정보 사진 금지">📷 눌러서 고르거나 끌어다 놓기 · 3장까지 · 학생 얼굴·개인정보 사진 금지</span></div><div class="rb"><button type="button" data-reqcancel>취소</button><button type="button" class="primary" data-reqsave>등록</button></div></div>` : ''}
-    ${reqs.map((q, n) => ({ q, n })).filter(x => !x.q.done).sort((a, b) => b.n - a.n).map(({ q, n }) => `<div class="req-item${q.done ? ' done' : ''}" data-rn="${n}"><span class="rt">${esc(q.t)}</span>${phBtn(q, n)}${pmHtml(q, n)}<div class="req-meta"><span>${q.done ? '✅ 완료 ' + esc(q.dd || '') : '🚨 진행 중'}</span><span>요청 ${esc(q.d)}${q.who ? ' · ' + esc(q.who) : ''}</span><button type="button" data-reqmemo="${n}" title="진행 상황을 적어 요청자에게 알리기 (예: 접수하였음, A/S 불렀음) — 적을 때마다 날짜별로 쌓입니다">진행 메모</button><button type="button" data-reqph="${n}" title="사진 붙이기 (요청마다 3장까지)">사진</button><button type="button" data-reqdone="${n}">완료</button><button type="button" data-reqdel="${n}" class="rdel" title="이 보수요청 지우기 (사진도 함께, 되돌릴 수 없음)">🗑</button></div></div>`).join('')}${reqs.length > openN ? `<p class="hint" style="margin:6px 0 0">✅ 완료 ${reqs.length - openN}건 — 보수요청 목록의 "전체"에서 확인</p>` : ''}</div>` : ''}
+    ${reqs.map((q, n) => ({ q, n })).filter(x => !x.q.done).sort((a, b) => b.n - a.n).map(({ q, n }) => `<div class="req-item${q.done ? ' done' : ''}" data-rn="${n}"><span class="rt">${esc(q.t)}</span>${phBtn(q, n)}${pmHtml(q, n)}<div class="req-meta"><span>${q.done ? '✅ 완료 ' + esc(q.dd || '') : '🚨 진행 중'}</span><span>요청 ${esc(q.d)}${q.who ? ' · ' + esc(q.who) : ''}</span><button type="button" data-reqmemo="${n}" title="진행 상황을 적어 요청자에게 알리기 (예: 접수하였음, A/S 불렀음) — 적을 때마다 날짜별로 쌓입니다">진행 메모</button><button type="button" data-reqph="${n}" title="사진 붙이기 (요청마다 3장까지)">사진</button><button type="button" data-reqdone="${n}">완료</button></div></div>`).join('')}${reqs.length > openN ? `<p class="hint" style="margin:6px 0 0">✅ 완료 ${reqs.length - openN}건 — 보수요청 목록의 "전체"에서 확인</p>` : ''}</div>` : ''}
   ${scHtml(i, rk)}
   <div class="f">
     <label for="i-name">실명</label><input id="i-name" data-k="name" value="${esc(i.name)}">
@@ -1506,7 +1513,7 @@ $('scDlg').onclick = e => { if (e.target === $('scDlg')) return $('scDlg').close
   $('scDlg').close(); cur = +row.dataset.f; sel = row.dataset.k; site = false; allView = false; open = school(state.floors[cur].bld); render(); autoZoom(); $('planbox').scrollIntoView({ block: 'nearest' }); };   // 그 실이 있는 층으로 가서 정보 창을 연다
 $('scDay').onchange = () => { scView = $('scDay').value ? 'day' : 'today'; renderScList(); };
 // 일정 하나 넣기(정보 창·목록 팝업 공용): v = {d, s, e, who, t, rep, until}. 잘못된 칸이 있으면 그 칸 이름을, 넣었거나 취소했으면 '' / 'cancel'을 돌려준다.
-function scAdd(fi, key, v) {
+async function scAdd(fi, key, v) {
   const { d, s: s0, e: e0, who, t, rep: rp } = v, until = rp ? v.until : '';
   if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return 'd'; if (!s0) return 's'; if (!e0 || e0 <= s0) { alert('끝나는 시간이 시작 시간보다 늦어야 합니다.'); return 'e'; }
   if (!who && !t) { alert('누가, 왜 쓰는지 적어 주세요.'); return 'who'; }
@@ -1514,13 +1521,13 @@ function scAdd(fi, key, v) {
   lsv(KEY + '-who', who); applyRemote(); const r = roomsOf(state.floors[fi]).find(x => x.key === key); if (!r) return 'room';
   const nq = { d, s: s0, e: e0, who, t, at: today(), ...(rp ? { rep: rp, until } : {}) }, days = scDates(nq, d, until || d), hit = [];
   for (const q of r.info.sched || []) { if (!(q.s < e0 && s0 < q.e)) continue; const dd = days.filter(x => scOn(q, x)); if (dd.length) hit.push(`${scDay(dd[0])}${dd.length > 1 ? ` 외 ${dd.length - 1}번` : ''} ${q.s}–${q.e} ${q.who || ''} ${q.t || ''}`); }   // 시간대가 겹치는 날이 있는 일정
-  if (hit.length && !confirm(`「${r.info.name}」 이 시간에 이미 잡힌 일정이 있습니다.\n\n${hit.join('\n')}\n\n그래도 등록할까요?`)) return 'cancel';
+  if (hit.length && !(await ask(`「${r.info.name}」 이 시간에 이미 잡힌 일정이 있습니다.\n\n${hit.join('\n')}\n\n그래도 등록할까요?`, { title: '일정이 겹칩니다', ok: '그래도 등록', danger: false }))) return 'cancel';
   (r.info.sched ||= []).push(nq); const c = cur; cur = fi; log(`사용일정: ${r.info.name} — ${d} ${s0}–${e0}${rp ? ` (${repLbl(nq)}, ${until}까지 ${days.length}번)` : ''} ${who}${t ? ' (' + t + ')' : ''}`); cur = c;
   save(); return '';
 }
 const scVals = p => ({ d: $(p + 'd').value, s: $(p + 's').value, e: $(p + 'e').value, who: $(p + 'who').value.trim(), t: $(p + 't').value.trim(), rep: $(p + 'rep').value, until: $(p + 'until').value });
-function scSave() {   // 정보 창에서
-  const bad = scAdd(cur, sel, scVals('sc-')); if (bad === 'cancel') return; if (bad) { if (bad !== 'room') $('sc-' + bad).focus(); return; }
+async function scSave() {   // 정보 창에서
+  const bad = await scAdd(cur, sel, scVals('sc-')); if (bad === 'cancel') return; if (bad) { if (bad !== 'room') $('sc-' + bad).focus(); return; }
   scForm = ''; render();
 }
 // 목록 팝업에서 적기(사용자 요청 2026-11-28 — 보수요청 등록처럼 건물 → 층 → 실을 골라 적는다)
@@ -1538,20 +1545,20 @@ $('sn-b').onchange = () => fillScNew(1); $('sn-f').onchange = () => fillScNew(2)
 $('sn-rep').onchange = $('sn-d').onchange = () => { repOpts('sn-'); const on = !!$('sn-rep').value; $('sn-until').hidden = $('sn-untl').hidden = !on; $('sn-until').min = $('sn-d').value;
   if (on && (!$('sn-until').value || $('sn-until').value < $('sn-d').value)) $('sn-until').value = addD($('sn-d').value, $('sn-rep').value[0] === 'm' ? 182 : 84); };
 $('sn-cancel').onclick = () => { $('scNew').open = false; };
-$('sn-save').onclick = () => {
-  if (noReq()) return; const v = scVals('sn-'), bad = scAdd(+$('sn-f').value, $('sn-r').value, v); if (bad === 'cancel') return; if (bad) { if (bad === 'room') fillScNew(2); else $('sn-' + bad).focus(); return; }
+$('sn-save').onclick = async () => {
+  if (noReq()) return; const v = scVals('sn-'), bad = await scAdd(+$('sn-f').value, $('sn-r').value, v); if (bad === 'cancel') return; if (bad) { if (bad === 'room') fillScNew(2); else $('sn-' + bad).focus(); return; }
   $('sn-t').value = ''; $('sn-rep').value = ''; $('sn-until').hidden = $('sn-untl').hidden = true; $('scNew').open = false;
   $('scDay').value = v.d; scView = 'day'; render();   // 방금 적은 날짜를 보여 준다
 };
 
-function scSkip(n) {   // 반복 일정에서 다음 한 번만 뺀다(그날 쉬는 날 등)
+async function scSkip(n) {   // 반복 일정에서 다음 한 번만 뺀다(그날 쉬는 날 등)
   applyRemote(); const r = findSel(); const q = r && (r.info.sched || [])[n]; if (!q) return; const nx = scNext(q, today()); if (!nx) return;
-  if (!confirm(`「${r.info.name}」 ${repLbl(q)} ${q.s}–${q.e} 일정에서 ${scDay(nx)} 한 번만 뺍니다. 계속할까요?`)) return;
+  if (!await ask(`「${r.info.name}」 ${repLbl(q)} ${q.s}–${q.e} 일정에서 ${scDay(nx)} 한 번만 뺍니다. 계속할까요?`)) return;
   (q.ex ||= []).push(nx); log(`사용일정 한 번 뺌: ${r.info.name} — ${nx} ${q.s}–${q.e} ${q.who || ''}`); save(); render();
 }
-function scDel(n) {
+async function scDel(n) {
   applyRemote(); const r = findSel(); const q = r && (r.info.sched || [])[n]; if (!q) return;
-  if (!confirm(`「${r.info.name}」 ${q.rep ? repLbl(q) + ' 반복' : scDay(q.d)} ${q.s}–${q.e} ${q.who || ''} 일정을${q.rep ? ' 모두' : ''} 지웁니다. 계속할까요?`)) return;
+  if (!await ask(`「${r.info.name}」 ${q.rep ? repLbl(q) + ' 반복' : scDay(q.d)} ${q.s}–${q.e} ${q.who || ''} 일정을${q.rep ? ' 모두' : ''} 지웁니다. 계속할까요?`)) return;
   // 지우기(2026-11-28 고침): 함께 쓰기 자리(req/<교원 암호>)는 규칙상 교원이 지울 수 없어(행정실도 실패하면 조용히 남아) 새로고침하면 되살아났다.
   // 그래서 이미 올라간 일정은 지우지 않고 del 표시(지운 날 dd)를 달아 고친 것으로 올린다 — 고치기는 교원도 된다. 화면에서는 del 표시가 있는 일정을 모두 뺀다.
   if (tkey() && q.id && ((q.id in reqStore) || (q.id in reqSent))) { q.del = 1; q.dd = today(); }
@@ -1562,20 +1569,40 @@ function scDel(n) {
 // 보수요청: 실 정보(info.reqs)에 [{t 내용, who 요청자, d 요청일, done 완료, dd 완료일, ms 진행 메모 [{d, t}]}]로 담는다. 함께 쓰기로 다른 사람 화면에도 그대로 간다.
 let reqForm = '', reqView = 'open';   // reqForm = 입력 칸을 연 실('층번호:실키'), reqView = 목록에서 진행 중만/전체
 // 보수요청 완료·되돌리기(되돌리기는 목록 창에서만 — 실 정보 창에는 진행 중인 요청만 보인다, 사용자 요청 2026-11-27). 보수요청은 지우지 못한다 — 완료로만 끝내 기록에 남긴다(사용자 결정 2026-11-26). fi = 층 번호, key = 실 키. 완료할 때는 완료일을 고르는 창을 띄운다(처음 값은 오늘).
-// 보수요청 한 건 지우기(행정실, 사용자 요청 2026-12-01): 묻고 나서 학교 자료의 그 건과 붙은 사진을 지운다. 지운 건은 되돌릴 수 없다.
-async function reqDel(fi, key, n) {
-  if (ro()) return; const r = roomsOf(state.floors[fi]).find(x => x.key === key), q = r && (r.info.reqs || [])[n]; if (!q) return;
-  if (!confirm(`이 보수요청을 지울까요? 붙은 사진도 함께 지워지고, 되돌릴 수 없습니다.\n\n${r.info.name} — ${q.t}${q.who ? ' (' + q.who + ')' : ''}`)) return;
-  const tk = tkey(), id = q.id;
-  if (DB && tk && id) {
-    const body = { ['req/' + tk + '/' + id]: null, ['gate/' + pw]: Date.now() }; for (const p of q.ph || []) if (phOk(p)) body['photo/' + p] = null;
-    try { const res = await fetch(DB + '/.json', { method: 'PATCH', body: JSON.stringify(body) }); if (!res.ok) throw new Error(res.status); }
-    catch (e) { return alert('지우지 못했습니다 — 인터넷 연결을 확인하고 다시 눌러 주세요.'); }
-    delete reqStore[id]; delete reqSent[id];
-  }
-  const i = (r.info.reqs || []).indexOf(q); if (i >= 0) r.info.reqs.splice(i, 1); if (r.info.reqs && !r.info.reqs.length) delete r.info.reqs;
-  const c = cur; cur = fi; log(`보수요청 지움: ${r.info.name} — ${q.t}`); cur = c; save(); render(); if ($('reqDlg').open) renderReqs();
+// 보수요청을 학교 자료에서 지운다(행정실). 먼저 통째로 지워 보고, 규칙상 못 지우면 '지움 표시(del)'를 달아 다시 올린다 — 화면에서는 지움 표시가 있는 건을 빼고 붙인다(attachReqs).
+async function reqRemove(ids) {
+  const tk = tkey(); ids = ids.filter(id => id && reqStore[id]); if (!DB || !tk || !ids.length) return true;
+  const t = Date.now(), hard = { ['gate/' + pw]: t }, soft = { ['gate/' + pw]: t };
+  for (const id of ids) { const n = reqStore[id]; hard['req/' + tk + '/' + id] = null; for (const p of n.ph || []) if (phOk(p)) hard['photo/' + p] = null; soft['req/' + tk + '/' + id] = { ...n, del: 1, dl: today() }; }
+  const send = b => fetch(DB + '/.json', { method: 'PATCH', body: JSON.stringify(b) }).then(r => r.ok).catch(() => false);
+  if (await send(hard)) { for (const id of ids) { delete reqStore[id]; delete reqSent[id]; } return true; }
+  if (!(await send(soft))) return false;
+  const ph = { ['gate/' + pw]: t }; for (const id of ids) { for (const p of reqStore[id].ph || []) if (phOk(p)) ph['photo/' + p] = null; reqStore[id] = soft['req/' + tk + '/' + id]; delete reqSent[id]; }
+  if (Object.keys(ph).length > 1) send(ph);   // 사진은 따로 지워 본다(못 지워도 화면에는 안 나온다)
+  return true;
 }
+// 보수요청 한 건 지우기(🗑, 행정실 · 완료된 건만 — 사용자 요청 2026-12-01). 묻고 나서 지운다. 되돌릴 수 없다.
+async function reqDel(fi, key, n) {
+  if (ro()) return; const r = roomsOf(state.floors[fi]).find(x => x.key === key), q = r && (r.info.reqs || [])[n]; if (!q || !q.done) return;
+  if (!(await ask(`완료된 이 보수요청을 지웁니다. 붙은 사진도 함께 지워지고, 되돌릴 수 없습니다.\n\n「${r.info.name}」 ${q.t}${q.who ? ' — ' + q.who : ''}\n요청 ${q.d || ''} · 완료 ${q.dd || ''}`))) return;
+  applyRemote(); const r2 = roomsOf(state.floors[fi]).find(x => x.key === key), i = r2 ? (r2.info.reqs || []).indexOf(q) : -1; if (i < 0) return;
+  if (!(await reqRemove([q.id]))) return alert('지우지 못했습니다 — 인터넷 연결을 확인하고 다시 눌러 주세요.');
+  r2.info.reqs.splice(i, 1); if (!r2.info.reqs.length) delete r2.info.reqs;
+  const c = cur; cur = fi; log(`보수요청 지움: ${r2.info.name} — ${q.t}`); cur = c; save(); render(); if ($('reqDlg').open) renderReqs();
+}
+// 완료된 지 3년이 지난 보수요청은 행정실 화면이 열릴 때 저절로 지운다(사용자 요청 2026-12-01). 하루 한 번만 본다.
+let purged = '';
+async function purgeOldReqs() {
+  if (role !== 'admin' || purged === today()) return; const tk = tkey(); if (tk && (!reqReady || needAttach)) return; purged = today();
+  const cut = today().replace(/^\d{4}/, y => +y - 3), old = q => !q.sc && !q.del && q.done && q.dd && q.dd < cut;
+  if (tk) { const ids = Object.keys(reqStore).filter(id => reqStore[id] && old(reqStore[id])); if (!ids.length || !(await reqRemove(ids))) return; attachReqs(); log(`완료 3년 지난 보수요청 ${ids.length}건 정리`); }
+  else { let n = 0; for (const f of state.floors) for (const r of roomsOf(f)) if (r.info.reqs) { const k = r.info.reqs.length; r.info.reqs = r.info.reqs.filter(q => !old(q)); n += k - r.info.reqs.length; if (!r.info.reqs.length) delete r.info.reqs; } if (!n) return; log(`완료 3년 지난 보수요청 ${n}건 정리`); }
+  save(); render();
+}
+// 확인 창(사용자 요청 2026-12-01): 브라우저 기본 confirm 대신 다른 팝업과 같은 모양. 지우는 일이면 빨간 '지우기' 단추.
+function ask(msg, o = {}) { const del = o.danger ?? /지우|지웁|삭제/.test(msg);
+  return new Promise(res => { const d = $('askDlg'); $('askTitle').textContent = o.title || (del ? '지우기 확인' : '확인'); $('askMsg').textContent = msg;
+    $('askOk').textContent = o.ok || (del ? '지우기' : '계속'); $('askOk').className = 'primary' + (del ? ' danger' : ''); d.returnValue = ''; d.onclose = () => res(d.returnValue === 'ok'); d.showModal(); }); }
 function reqAct(fi, key, n) {
   const find = () => { const r = roomsOf(state.floors[fi]).find(x => x.key === key); return r && { r, q: (r.info.reqs || [])[n] }; };
   const at = t => { const c = cur; cur = fi; log(t); cur = c; };   // 변경 이력의 위치는 그 실이 있는 층으로 적는다
@@ -1599,13 +1626,13 @@ function reqAct(fi, key, n) {
 const msOf = q => q.ms || (q.m ? [{ d: q.md || '', t: q.m }] : []);
 const pmHtml = (q, n) => msOf(q).map((m, k) => `<span class="pm">↳ <span>${esc(m.d)}</span> ${esc(m.t)}${n == null ? '' : `<button type="button" class="mx" data-reqmdel="${n}:${k}" title="이 메모 지우기" aria-label="메모 지움">×</button>`}</span>`).join('');
 // k가 없으면 메모 추가(입력 창), 있으면 k번째 메모 지움
-function reqMemo(fi, key, n, k) {
+async function reqMemo(fi, key, n, k) {
   const r = roomsOf(state.floors[fi]).find(x => x.key === key), q = r && (r.info.reqs || [])[n]; if (!q) return;
   const ms = msOf(q).slice(); let t;
   if (k == null) { t = (prompt(`「${r.info.name}」 ${q.t}
 
 진행 상황 메모를 적으면 오늘 날짜로 쌓입니다. (예: 접수하였음, A/S 불렀음)`, '') || '').trim(); if (!t) return; ms.push({ d: today(), t }); }
-  else { if (!ms[k] || !confirm(`진행 메모 "${ms[k].t}"을(를) 지웁니다. 계속할까요?`)) return; t = ms.splice(k, 1)[0].t + ' (지움)'; }
+  else { if (!ms[k] || !await ask(`진행 메모 "${ms[k].t}"을(를) 지웁니다. 계속할까요?`)) return; t = ms.splice(k, 1)[0].t + ' (지움)'; }
   q.ms = ms; delete q.m; delete q.md; const c = cur; cur = fi; log(`보수요청 진행 메모: ${r.info.name} — ${q.t} → ${t}`); cur = c; save(); render();
 }
 // 공사·하자보증: 공사를 했거나 물품을 들였을 때 준공일(납품일)·업체·하자보증 만료일을 적어 둔다(사용자 요청 2026-11-27).
@@ -1710,12 +1737,12 @@ function wkOpen(id, many, at, grp, tpl) {   // tpl = 새로 적을 때 미리 �
   };
   dlg.showModal();
 }
-function wkDelMany(ids) {   // 묶음 통째로 지우기 — 같은 배열 안에서는 뒤 번호부터 지워 앞 번호가 밀리지 않게
-  if (ro()) return; applyRemote(); const xs = ids.map(wkGet).filter(Boolean); if (!xs.length || !confirm(`"${xs[0].w.t}" 기록을 ${xs.length}곳 모두 지웁니다. 계속할까요?\n\n${xs.map(x => x.where).join('\n')}`)) return;
+async function wkDelMany(ids) {   // 묶음 통째로 지우기 — 같은 배열 안에서는 뒤 번호부터 지워 앞 번호가 밀리지 않게
+  if (ro()) return; applyRemote(); const xs = ids.map(wkGet).filter(Boolean); if (!xs.length || !await ask(`"${xs[0].w.t}" 기록을 ${xs.length}곳 모두 지웁니다. 계속할까요?\n\n${xs.map(x => x.where).join('\n')}`)) return;
   for (const x of xs.sort((a, b) => b.n - a.n)) x.arr.splice(x.n, 1); const c = cur; if (xs[0].fi >= 0) cur = xs[0].fi; log(`공사·하자보증 지움: ${xs[0].where} 외 ${xs.length - 1}곳 — ${xs[0].w.t}`); cur = c; save(); render();
 }
-function wkDel(id) {
-  if (ro()) return; applyRemote(); const x = wkGet(id); if (!x || !confirm(`"${x.w.t}" (${x.where}) 기록을 지웁니다. 계속할까요?`)) return;
+async function wkDel(id) {
+  if (ro()) return; applyRemote(); const x = wkGet(id); if (!x || !await ask(`"${x.w.t}" (${x.where}) 기록을 지웁니다. 계속할까요?`)) return;
   x.arr.splice(x.n, 1); const c = cur; if (x.fi >= 0) cur = x.fi; log(`공사·하자보증 지움: ${x.where} — ${x.w.t}`); cur = c; save(); render();
 }
 let wkView = 'on', wkKind = '', wkMore = new Set(), wkBy = '';   // wkBy = '' 기한 순 / 'co' 업체별(사용자 요청 2026-11-28)   // wkKind = '' 전체 / '공사' / '물품', wkMore = 자세히 펼친 묶음   // 목록에서 보증 중(만료일을 안 적은 것 포함) / 만료 / 전체
@@ -1825,7 +1852,7 @@ function phShow(fi, key, n) {
 }
 $('phClose').onclick = () => $('phDlg').close();
 $('phDlg').onclick = e => { if (e.target === $('phDlg')) $('phDlg').close(); };
-$('phBox').onclick = e => { const id = e.target.dataset.phdel; if (!id || ro() || !confirm('이 사진을 지웁니다. 되돌릴 수 없습니다. 계속할까요?')) return;
+$('phBox').onclick = async e => { const id = e.target.dataset.phdel; if (!id || ro() || !await ask('이 사진을 지웁니다. 되돌릴 수 없습니다. 계속할까요?')) return;
   const [fi, key, n] = JSON.parse($('phBox').dataset.at); applyRemote(); const x = phReq(fi, key, n); if (!x) return $('phDlg').close();
   x.q.ph = (x.q.ph || []).filter(p => p !== id); if (!x.q.ph.length) delete x.q.ph; save(); render();
   fetch(DB + '/.json', { method: 'PATCH', body: JSON.stringify({ ['photo/' + id]: null, ['gate/' + pw]: Date.now() }) }).catch(() => {});
@@ -1839,7 +1866,7 @@ function renderReqs() {
   $('reqCnt').textContent = `진행 중 ${openN}건 · 전체 ${all.length}건`;
   for (const b of $('reqView').children) b.className = b.dataset.rv === reqView ? 'on' : '';
   $('reqList').innerHTML = list.length ? `<div class="scroll"><table><thead><tr><th>상태</th><th>건물·층</th><th>실</th><th>요청 내용</th><th>요청일</th>${reqView === 'all' ? '<th>완료일</th>' : ''}<th>요청자</th><th class="noprint"></th></tr></thead><tbody>${list.map(({ f, fi, r, q, n }) =>
-    `<tr data-f="${fi}" data-k="${r.key}" class="${q.done ? 'done' : ''}" title="눌러서 이 실로 가기"><td>${q.done ? '✅ 완료' : '🚨 진행 중'}</td><td>${esc(f.bld)} ${esc(f.name)}</td><td class="nm">${esc(r.info.name)}</td><td class="rt">${esc(q.t)}${phBtn(q, n)}${pmHtml(q, n)}${q.done ? '' : wkOnOf(f, r.info).map(w => `<span class="pm">🔧 하자보증 중: ${esc(w.t)}${w.co ? ' — ' + esc(w.co) : ''} (~${esc(w.e)})</span>`).join('')}</td><td class="rd">${esc(q.d)}</td>${reqView === 'all' ? `<td class="dd">${q.done ? esc(q.dd || '') : ''}</td>` : ''}<td class="who">${esc(q.who || '')}</td><td class="noprint"><button data-rm="${n}" title="진행 상황을 적어 요청자에게 알리기">메모</button> <button data-rph="${n}" title="사진 붙이기 (요청마다 3장까지)">사진</button> <button data-rq="${n}">${q.done ? '되돌리기' : '완료'}</button> <button data-rdel="${n}" class="rdel" title="이 보수요청 지우기 (사진도 함께, 되돌릴 수 없음)">🗑</button></td></tr>`).join('')}</tbody></table></div>`
+    `<tr data-f="${fi}" data-k="${r.key}" class="${q.done ? 'done' : ''}" title="눌러서 이 실로 가기"><td>${q.done ? '✅ 완료' : '🚨 진행 중'}</td><td>${esc(f.bld)} ${esc(f.name)}</td><td class="nm">${esc(r.info.name)}</td><td class="rt">${esc(q.t)}${phBtn(q, n)}${pmHtml(q, n)}${q.done ? '' : wkOnOf(f, r.info).map(w => `<span class="pm">🔧 하자보증 중: ${esc(w.t)}${w.co ? ' — ' + esc(w.co) : ''} (~${esc(w.e)})</span>`).join('')}</td><td class="rd">${esc(q.d)}</td>${reqView === 'all' ? `<td class="dd">${q.done ? esc(q.dd || '') : ''}</td>` : ''}<td class="who">${esc(q.who || '')}</td><td class="noprint"><button data-rm="${n}" title="진행 상황을 적어 요청자에게 알리기">메모</button> <button data-rph="${n}" title="사진 붙이기 (요청마다 3장까지)">사진</button> <button data-rq="${n}">${q.done ? '되돌리기' : '완료'}</button>${q.done ? ` <button data-rdel="${n}" class="rdel" title="완료된 보수요청 지우기 (사진도 함께, 되돌릴 수 없음)">🗑</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`
     : `<p class="hint">${all.length ? '진행 중인 보수요청이 없습니다.' : '아직 올라온 보수요청이 없습니다.'}</p>`;
 }
 function renderTable() {
@@ -1986,12 +2013,9 @@ async function wipeOldReqs() {
   if (role !== 'admin' || wiping || state.reqWiped === REQ_WIPE) return; const tk = tkey(); if (tk && (!reqReady || needAttach)) return; wiping = true;
   try {
     const born = id => parseInt(String(id || '').slice(0, 8), 36), old = (q, id) => !q.sc && (born(id) ? born(id) < WIPE_MS : !(q.d > REQ_WIPE)), t = Date.now(), body = {};
-    const n0 = tk ? Object.entries(reqStore).filter(([id, n]) => n && old(n, id)).length : state.floors.reduce((a, f) => a + roomsOf(f).reduce((b, r) => b + (r.info.reqs || []).filter(q => old(q, q.id)).length, 0), 0);
-    if (n0 && !confirm(`시험으로 올린 보수요청 ${n0}건(완료 포함)과 붙은 사진을 모두 지웁니다.\n지우면 되돌릴 수 없습니다. 지울까요?`)) { state.reqWiped = REQ_WIPE; save(); return; }
-    if (tk) { for (const id of Object.keys(reqStore)) { const n = reqStore[id]; if (!n || !old(n, id)) continue; body['req/' + tk + '/' + id] = null; for (const p of n.ph || []) if (phOk(p)) body['photo/' + p] = null; }
-      if (Object.keys(body).length) { const r = await fetch(DB + '/.json', { method: 'PATCH', body: JSON.stringify({ ...body, ['gate/' + pw]: t }) }); if (!r.ok) return; }
-      for (const k of Object.keys(body)) if (k.startsWith('req/')) delete reqStore[k.split('/')[2]];
-      attachReqs(); }
+    const n0 = tk ? Object.entries(reqStore).filter(([id, n]) => n && !n.del && old(n, id)).length : state.floors.reduce((a, f) => a + roomsOf(f).reduce((b, r) => b + (r.info.reqs || []).filter(q => old(q, q.id)).length, 0), 0);
+    if (n0 && !await ask(`시험으로 올린 보수요청 ${n0}건(완료 포함)과 붙은 사진을 모두 지웁니다.\n지우면 되돌릴 수 없습니다. 지울까요?`)) { state.reqWiped = REQ_WIPE; save(); return; }
+    if (tk) { const ids = Object.keys(reqStore).filter(id => reqStore[id] && !reqStore[id].del && old(reqStore[id], id)); if (ids.length && !(await reqRemove(ids))) return; attachReqs(); }   /* 못 지우면 지움 표시로(reqRemove) */
     else for (const f of state.floors) for (const r of roomsOf(f)) if (r.info.reqs) { r.info.reqs = r.info.reqs.filter(q => !old(q, q.id)); if (!r.info.reqs.length) delete r.info.reqs; }   // 교원 암호를 아직 안 정했으면 본 자료 안의 것을 지운다
     state.log = state.log.filter(l => !(/^보수요청/.test(l.t) && !(l.d > REQ_WIPE))); state.reqWiped = REQ_WIPE; save(); render();
   } catch (e) {} finally { wiping = false; }
@@ -2017,7 +2041,7 @@ function attachReqs() {
   for (const f of state.floors) { const rs = roomsOf(f); idx[f.bld + '|' + f.name] = rs;
     for (const r of rs) { for (const q of r.info.reqs || []) if (!q.id || (!(q.id in reqStore) && !(q.id in reqSent))) keep.push([r.info, q]); delete r.info.reqs;
       for (const q of r.info.sched || []) if (!q.id || (!(q.id in reqStore) && !(q.id in reqSent))) keep.push([r.info, q, 1]); delete r.info.sched; } }
-  for (const id of Object.keys(reqStore).sort()) { const n = reqStore[id], rs = n && idx[n.b + '|' + n.fl]; if (!rs || !rs.length || typeof n.t !== 'string') continue;
+  for (const id of Object.keys(reqStore).sort()) { const n = reqStore[id], rs = n && idx[n.b + '|' + n.fl]; if (!rs || !rs.length || typeof n.t !== 'string' || (n.del && !n.sc)) continue;   /* 지움 표시가 있는 보수요청은 화면에 붙이지 않는다 */
     const r = rs.find(x => x.key === n.k) || rs.find(x => x.info.name === n.rn) || rs[0], { b, fl, k, rn, sc, ...q } = n; q.id = id; (sc ? r.info.sched ||= [] : r.info.reqs ||= []).push(q); }
   reqSent = Object.fromEntries(Object.entries(collectReqs()).map(([id, n]) => [id, JSON.stringify(n)]));
   for (const [info, q, sc] of keep) (sc ? info.sched ||= [] : info.reqs ||= []).push(q);
@@ -2054,7 +2078,7 @@ function tryMain(kind) {
     syncMsg('이 암호로 저장된 자료가 없습니다 — 암호를 다시 넣으세요'); };
   const on = e => { if (es !== me) return; const d = JSON.parse(e.data); if (d.path !== '/') return; if (!d.data || !d.data.s) return none();
     const first = !got; got = true; pwAsk = ''; src = kind; role = kind === 'pub' ? 'teacher' : 'admin'; remote = mainSent = d.data.s;
-    if (first || !typing()) applyRemote(); if (first) { listenReq(); render(); wipeOldReqs(); if (role === 'admin' && new URLSearchParams(location.search).has('rq')) { history.replaceState(null, '', location.pathname + location.hash); setTimeout(() => $('reqJump').click(), 900); } } syncMsg(syncOn()); };
+    if (first || !typing()) applyRemote(); if (first) { listenReq(); render(); wipeOldReqs(); purgeOldReqs(); if (role === 'admin' && new URLSearchParams(location.search).has('rq')) { history.replaceState(null, '', location.pathname + location.hash); setTimeout(() => $('reqJump').click(), 900); } } syncMsg(syncOn()); };
   me.addEventListener('put', on); me.addEventListener('patch', on);
   me.onerror = () => { if (es !== me) return; if (!got) return none(); syncMsg('함께 쓰기: 연결 끊김, 다시 잇는 중…'); };
 }
@@ -2102,7 +2126,7 @@ function applyRemote() {
   if (needAttach && reqReady && tkey()) { needAttach = false; attachReqs(); ch = true; }
   if (twRemote && tkey()) { const s = twRemote; twRemote = null; if (s !== twJson()) { applyTw(s); ch = true; } }
   if (ch) { if (!findSel()) sel = null; render(); }
-  wipeOldReqs();
+  wipeOldReqs(); purgeOldReqs();
 }
 if (DB) {
   $('syncBtn').hidden = false;
@@ -2122,7 +2146,7 @@ $('bakBtn').onclick = async () => { if (ro()) return;
     if (!list.length) return alert('아직 백업이 없습니다.\n백업은 매일 오전 8시 이후 행정실 암호로 처음 열 때 하루 한 번 만들어집니다.');
     const d = (prompt('되돌릴 백업 이름을 적으세요(날짜 = 그날 아침 상태, pre-… = 되돌리기 직전 상태).\n\n' + list.join('\n'), list[0]) || '').trim(); if (!d) return;
     if (!list.includes(d)) return alert('그런 이름의 백업이 없습니다.');
-    if (!confirm(d + ' 백업으로 되돌립니다.\n그 뒤에 고친 배치도·물품·하자보증은 사라집니다(지금 상태는 되돌리기 직전 백업으로 남깁니다). 보수요청은 되돌리지 않고 지금 그대로 둡니다.\n계속할까요?')) return;
+    if (!await ask(d + ' 백업으로 되돌립니다.\n그 뒤에 고친 배치도·물품·하자보증은 사라집니다(지금 상태는 되돌리기 직전 백업으로 남깁니다). 보수요청은 되돌리지 않고 지금 그대로 둡니다.\n계속할까요?')) return;
     const b = await (await fetch(DB + '/bak/' + pw + '/' + d + '.json')).json(); if (!b || !b.s) return alert('백업을 읽지 못했습니다.');
     const n = new Date(), p2 = x => String(x).padStart(2, '0'), t = Date.now(), pre = 'pre-' + today() + '-' + p2(n.getHours()) + p2(n.getMinutes()) + p2(n.getSeconds());
     const r = await fetch(DB + '/.json', { method: 'PATCH', body: JSON.stringify({ ['bak/' + pw + '/' + pre]: { s: JSON.stringify(state), t }, ['gate/' + pw]: t }) });
@@ -2414,7 +2438,7 @@ $('reqList').onclick = e => {
 $('panel').addEventListener('change', e => {   // 사용일정 입력: 반복을 고르면 끝 날 칸을 보이고 처음 값을 넣는다(매주 12주 뒤, 매월 6달 뒤)
   if (e.target.id !== 'sc-rep' && e.target.id !== 'sc-d') return; repOpts('sc-'); const on = !!$('sc-rep').value; $('sc-until').hidden = document.querySelector('.sc-untl').hidden = !on;
   $('sc-until').min = $('sc-d').value; if (on && (!$('sc-until').value || $('sc-until').value < $('sc-d').value)) $('sc-until').value = addD($('sc-d').value, $('sc-rep').value[0] === 'm' ? 182 : 84); });
-$('panel').onclick = e => {
+$('panel').onclick = async e => {
   const d = e.target.dataset; if (d.close != null) { sel = null; return render(); }
   if (noReq()) return;   // 여기부터 보수요청 올리기·사진·사용일정까지는 교원도 된다
   if (d.scadd != null || d.sccancel != null) { scForm = d.scadd != null ? cur + ':' + sel : ''; renderPanel(); if (scForm) $('sc-who').value ? $('sc-t').focus() : $('sc-who').focus(); return; }
@@ -2435,7 +2459,7 @@ $('panel').onclick = e => {
   if (d.wkadd != null) return wkOpen(); if (d.wkedit != null) return wkOpen(d.wkedit); if (d.wkdel != null) return wkDel(d.wkdel);
   if (d.acadd == null && d.acdel == null && d.itadd == null && d.itdel == null) return;
   applyRemote(); const r = findSel(); if (!r) return;
-  if (d.itdel != null) { if (!confirm(`이 실의 "${d.itdel}"을(를) 물품 목록에서 지웁니다. 계속할까요?`)) return; setItemQty(r, d.itdel, 0); save(); return render(); }
+  if (d.itdel != null) { if (!await ask(`이 실의 "${d.itdel}"을(를) 물품 목록에서 지웁니다. 계속할까요?`)) return; setItemQty(r, d.itdel, 0); save(); return render(); }
   if (d.itadd != null) {
     itFor = cur + ':' + r.key; $('itWhere').textContent = `${state.floors[cur].bld} ${state.floors[cur].name} · ${r.info.name}`;
     for (const k of ['n', 'c', 's']) $('it-' + k).value = ''; $('it-q').value = 1;
@@ -2478,7 +2502,7 @@ $('saveBtn').onclick = () => download(`실배치도_${today()}.json`, JSON.strin
 $('loadBtn').onclick = () => $('loadFile').click();
 $('loadFile').onchange = async e => { if (ro()) return; const f = e.target.files[0]; if (!f) return; e.target.value = '';
   try { const s = JSON.parse(await f.text()); if (!Array.isArray(s.floors)) throw new Error('배치도 저장파일이 아닙니다.');
-    if (!confirm('지금 화면의 내용을 이 파일 내용으로 바꿉니다. 계속할까요?')) return; state = migrate(s); cur = home(); sel = null; save(); render(); }
+    if (!await ask('지금 화면의 내용을 이 파일 내용으로 바꿉니다. 계속할까요?')) return; state = migrate(s); cur = home(); sel = null; save(); render(); }
   catch (err) { alert('불러오지 못했습니다: ' + err.message); } };
 // bld를 주면 그 건물만, 없으면 모든 건물
 function exportCsv(bld) { const idx = itemIndex(), q = s => `"${String(s ?? '').replace(/"/g, '""')}"`;
@@ -2487,6 +2511,15 @@ function exportCsv(bld) { const idx = itemIndex(), q = s => `"${String(s ?? '').
   for (const f of state.floors) if (!bld || f.bld === bld) for (const r of roomsOf(f)) rows.push([f.bld, f.name, r.info.name, r.info.use, fmt(r.area), r.units ? unitLabel(r.units) : '', acSum(r.info), r.info.acN || '', uniq(r.info, 'y'), uniq(r.info, 'm'), itemsFor(r.info, idx, f).length || '', r.info.memo]);
   download(`실별현황_${bld ? bld.replace(/ /g, '') + '_' : ''}${today()}.csv`, '﻿' + rows.map(r => r.map(q).join(',')).join('\r\n'), 'text/csv'); }
 $('csvBtn').onclick = () => exportCsv();
+// 보수요청 목록 엑셀(CSV) 내려받기(행정실, 사용자 요청 2026-12-01): 지금 보이는 목록(진행 중 / 전체) 그대로, 진행 메모는 한 칸에 날짜와 함께
+$('reqXls').onclick = () => { if (ro()) return;
+  const all = []; state.floors.forEach(f => { for (const r of roomsOf(f)) for (const q of r.info.reqs || []) all.push({ f, r, q }); });
+  const list = all.filter(x => reqView === 'all' || !x.q.done).sort((a, b) => a.q.done - b.q.done || (b.q.d > a.q.d) - (b.q.d < a.q.d));
+  if (!list.length) return alert('내려받을 보수요청이 없습니다.');
+  const c = v => { v = String(v ?? ''); return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  const rows = [['번호', '상태', '건물', '층', '실', '요청 내용', '요청일', '요청자', '완료일', '진행 메모', '사진']]
+    .concat(list.map(({ f, r, q }, i) => [i + 1, q.done ? '완료' : '진행 중', f.bld, f.name, r.info.name, q.t, q.d, q.who, q.done ? q.dd : '', msOf(q).map(m => `${m.d} ${m.t}`).join('\n'), (q.ph || []).length ? (q.ph || []).length + '장' : '']));
+  download(`보수요청목록_${reqView === 'all' ? '전체' : '진행중'}_${today()}.csv`, '﻿' + rows.map(r => r.map(c).join(',')).join('\r\n'), 'text/csv'); };
 $('tblCsv').onclick = () => exportCsv(site ? null : state.floors[cur].bld);   // 면적표의 단추: 전체 배치에서는 모든 건물, 건물 화면에서는 그 건물
 
 // ── 물품대장 읽기 (xlsx · csv · 엑셀로 저장된 html 표) ──
@@ -2548,13 +2581,13 @@ $('printPlan').onclick = () => {
 $('itemBtn').onclick = () => $('itemFile').click();
 // 넣은 물품만 지운다. 실에 적어 둔 "물품 위치명"은 남겨서, 대장을 다시 넣으면 연결이 그대로 살아난다.
 // 실 메모 모두 지우기(사용자 요청 2026-11-29): 모든 실의 메모를 비우고 올린다 — 교원 자리(tw)의 메모도 함께 비워진다.
-$('memoClear').onclick = () => { if (role !== 'admin' && DB) return;
+$('memoClear').onclick = async () => { if (role !== 'admin' && DB) return;
   const rs = state.floors.flatMap(f => roomsOf(f).filter(r => r.info.memo)); if (!rs.length) return alert('남아 있는 실 메모가 없습니다.');
   if (DB && tkey() && !twReady) return alert('교원 메모 자리를 아직 읽는 중입니다. 잠시 뒤 다시 눌러 주세요.');
-  if (!confirm(`실 메모 ${rs.length}건을 모두 지웁니다. 지운 메모는 되살릴 수 없습니다(행정실 백업에는 남음). 계속할까요?`)) return;
+  if (!await ask(`실 메모 ${rs.length}건을 모두 지웁니다. 지운 메모는 되살릴 수 없습니다(행정실 백업에는 남음). 계속할까요?`)) return;
   for (const r of rs) r.info.memo = ''; log(`실 메모 ${rs.length}건 모두 지움`); save(); render(); $('setMenu').open = false; };
-$('itemClear').onclick = () => { if (ro()) return; if (!state.items.length) return alert('넣은 물품대장이 없습니다.');
-  if (!confirm(`넣어 둔 물품 ${state.items.length}건을 모두 지웁니다. 실에 적어 둔 "물품 위치명"은 그대로 둡니다. 계속할까요?`)) return;
+$('itemClear').onclick = async () => { if (ro()) return; if (!state.items.length) return alert('넣은 물품대장이 없습니다.');
+  if (!await ask(`넣어 둔 물품 ${state.items.length}건을 모두 지웁니다. 실에 적어 둔 "물품 위치명"은 그대로 둡니다. 계속할까요?`)) return;
   state.items = []; save(); render(); };
 $('itemFile').onchange = async e => { if (ro()) return; const file = e.target.files[0]; if (!file) return; e.target.value = '';
   try { const rows = await readTable(file); let h = rows.slice(0, 40).findIndex(r => r.some(c => /품명|물품분류명|설치장소/.test(c))); if (h < 0) h = 0;
@@ -2622,7 +2655,7 @@ const ccOut = c => { $('cc-wo').textContent = c.w >= 360 ? '360°' : c.w + '°';
 for (const k of ['w']) { $('cc-' + k).addEventListener('input', () => { const c = ccCur(); if (!c) return; c[k] = +$('cc-' + k).value; ccOut(c); render(); }); $('cc-' + k).addEventListener('change', () => save()); }
 $('cc-n').addEventListener('input', () => { const c = ccCur(); if (c) { c.n = $('cc-n').value.trim(); render(); } }); $('cc-n').addEventListener('change', () => save());
 $('cc-ps').onclick = e => { const b = e.target.closest('[data-p]'), c = ccCur(); if (!b || !c) return; c.p = ccLastP = +b.dataset.p; for (const x of $('cc-ps').children) x.classList.toggle('on', x === b); save(); render(); };
-$('ccDel').onclick = () => { const c = ccCur(); if (!c || !confirm(`이 CCTV${c.n ? '(' + c.n + ')' : ''}를 지웁니다. 계속할까요?`)) return;
+$('ccDel').onclick = async () => { const c = ccCur(); if (!c || !await ask(`이 CCTV${c.n ? '(' + c.n + ')' : ''}를 지웁니다. 계속할까요?`)) return;
   state.cctv = state.cctv.filter(x => x !== c); log(`CCTV 삭제: ${c.b} ${c.f}${c.n ? ' ' + c.n : ''}`); $('ccDlg').close(); save(); };
 $('ccMv').onclick = () => { const c = ccCur(); if (!c) return; ccMoving = c.id; $('ccDlg').close(); ccMoving = c.id; render(); };
 $('ccDlg').addEventListener('close', () => { ccSel = null; render(); });
