@@ -925,6 +925,9 @@ function defaults0() {
 let state; try { state = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
 const hasPw = (() => { try { return !!localStorage.getItem(KEY + '-pw') || /^#[A-Za-z0-9_-]+$/.test(location.hash); } catch (e) { return false; } })();
 state = state && state.floors && (!DB || hasPw) ? migrate(state) : defaults();
+// 한 번만(2026-12-01 점검): 예전 판이 이 기기에 남긴 보수요청·일정 사본은 지운다. 이미 학교 자료에 올라간 것이 대부분이고(번호 없이 남아 다시 열 때마다 또 올라갔다),
+// 실제 내용은 학교 자료에서 다시 받는다(예전 방식처럼 본 자료 안에 둔 경우도 본 자료를 받으면 다시 채워진다).
+if (DB && hasPw && !localStorage.getItem(KEY + '-rq2')) { try { state = JSON.parse(JSON.stringify(state, (k, v) => k === 'reqs' || k === 'sched' ? undefined : v)); localStorage.setItem(KEY, JSON.stringify(state)); localStorage.setItem(KEY + '-rq2', '1'); } catch (e) {} }
 const home = () => Math.max(0, state.floors.findIndex(f => f.name === '1층'));
 const school = b => [MS1, MS2, B5, B8].includes(b) ? 'ms' : 'hs';
 let open = null;                                            // 건물 단추가 펼쳐진 학교('hs'·'ms'), 없으면 null
@@ -932,7 +935,11 @@ let siteLv = null;   // 전체 배치에서 고른 층 이름(null = 모든 층)
 const lvOf = n => n.startsWith('지하') ? -1 : parseInt(n) - 1;
 let cur = home(), allView = false, site = true,   // 처음 열면 전체 배치부터
     rotDeg = 30, tilt = 0.5, view = 'use', sel = null, editing = false;
-function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { alert('브라우저 저장에 실패했습니다. "저장파일 내보내기"로 백업하세요.\n' + e.message); } if (DB) queuePush(); }
+// 이 기기에 남기는 사본: 교원 암호 자리(req/…)를 쓸 때는 이미 올라간 보수요청·일정을 빼고 아직 못 올린 것만 남긴다.
+// 올라간 것까지 남기면, 다른 기기에서 지운 요청이 이 기기를 다시 열 때 '못 올린 것'으로 보여 되살아났다(사용자 요청 2026-12-01 점검).
+const lsJson = () => !tkey() ? JSON.stringify(state) : JSON.stringify(state, (k, v) => (k === 'reqs' || k === 'sched') && Array.isArray(v) ? v.filter(q => !q.id || !(q.id in reqSent)) : v);
+function lsSave() { try { localStorage.setItem(KEY, lsJson()); } catch (e) {} }
+function save() { try { localStorage.setItem(KEY, lsJson()); } catch (e) { alert('브라우저 저장에 실패했습니다. "저장파일 내보내기"로 백업하세요.\n' + e.message); } if (DB) queuePush(); }
 const today = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
 function log(text) { const f = state.floors[cur]; state.log.unshift({ d: today(), w: `${f.bld} ${f.name}`, t: text }); }
 
@@ -1523,7 +1530,7 @@ async function scAdd(fi, key, v) {
   if (!who && !t) { alert('누가, 왜 쓰는지 적어 주세요.'); return 'who'; }
   if (rp && (!until || until < d)) { alert('반복이 끝나는 날을 시작 날짜 뒤로 골라 주세요.'); return 'until'; }
   lsv(KEY + '-who', who); applyRemote(); const r = roomsOf(state.floors[fi]).find(x => x.key === key); if (!r) return 'room';
-  const nq = { d, s: s0, e: e0, who, t, at: today(), ...(rp ? { rep: rp, until } : {}) }, days = scDates(nq, d, until || d), hit = [];
+  const nq = { id: newId(), d, s: s0, e: e0, who, t, at: today(), ...(rp ? { rep: rp, until } : {}) }, days = scDates(nq, d, until || d), hit = [];
   for (const q of r.info.sched || []) { if (!(q.s < e0 && s0 < q.e)) continue; const dd = days.filter(x => scOn(q, x)); if (dd.length) hit.push(`${scDay(dd[0])}${dd.length > 1 ? ` 외 ${dd.length - 1}번` : ''} ${q.s}–${q.e} ${q.who || ''} ${q.t || ''}`); }   // 시간대가 겹치는 날이 있는 일정
   if (hit.length && !(await ask(`「${r.info.name}」 이 시간에 이미 잡힌 일정이 있습니다.\n\n${hit.join('\n')}\n\n그래도 등록할까요?`, { title: '일정이 겹칩니다', ok: '그래도 등록', danger: false }))) return 'cancel';
   (r.info.sched ||= []).push(nq); const c = cur; cur = fi; log(`사용일정: ${r.info.name} — ${d} ${s0}–${e0}${rp ? ` (${repLbl(nq)}, ${until}까지 ${days.length}번)` : ''} ${who}${t ? ' (' + t + ')' : ''}`); cur = c;
@@ -1823,12 +1830,13 @@ async function phUpload(files) {
   syncMsg('함께 쓰기: 저장됨'); return ids;
 }
 // 요청(fi층 key실의 n번째)에 사진을 붙인다
-async function phAttach(fi, key, n, files) {
-  let x = phReq(fi, key, n); if (!x || !files.length || noReq()) return; const t0 = x.q.t, room = PH_MAX - (x.q.ph || []).length;
+async function phAttach(fi, key, n, files, id) {
+  let x = phReq(fi, key, n); if (!x || !files.length || noReq()) return; id ||= x.q.id; const t0 = x.q.t, room = PH_MAX - (x.q.ph || []).length;
   if (room <= 0) return alert(`사진은 요청마다 ${PH_MAX}장까지입니다.`);
   if (files.length > room) alert(`사진은 요청마다 ${PH_MAX}장까지라 앞의 ${room}장만 올립니다.`);
   const ids = await phUpload(files.slice(0, room)); if (!ids.length) return;
-  applyRemote(); x = phReq(fi, key, n); if (!x || x.q.t !== t0) return alert('사진을 올리는 사이에 요청 목록이 바뀌어 붙이지 못했습니다. 다시 해 주세요.');
+  applyRemote(); { const r = state.floors[fi] && roomsOf(state.floors[fi]).find(y => y.key === key), q = id && r && (r.info.reqs || []).find(y => y.id === id); x = q ? { r, q } : phReq(fi, key, n); }   // 올리는 사이 목록 순서가 바뀌어도 번호로 찾는다
+  if (!x || (id ? x.q.id !== id : x.q.t !== t0)) return alert('사진을 올리는 사이에 요청 목록이 바뀌어 붙이지 못했습니다. 다시 해 주세요.');
   x.q.ph = [...(x.q.ph || []), ...ids]; save(); render();
 }
 // 사진 고르는 칸(.phz): 단추로 고르거나 끌어다 놓는다. 고른 파일 이름을 칸에 적는다.
@@ -2049,9 +2057,13 @@ function listenTw(tk) {
 }
 const pubJson = () => JSON.stringify({ ...state, items: [], log: [], tpw: '', cctv: [], cctvP: [] }   /* 물품·메모는 tw 자리에서 받는다 */, (k, v) => k === 'reqs' || k === 'works' || k === 'sched' ? undefined : v);
 // 화면의 보수요청 → {번호: 한 건}(번호가 없으면 붙인다)
+// 보수요청·일정 번호: 만들 때 바로 붙인다(사용자 요청 2026-12-01 점검). 예전엔 올릴 때 붙여서, 올린 뒤 이 기기에 저장된 사본엔 번호가 없어
+// 다시 열 때마다 새 번호로 또 올라가 같은 요청이 두 개, 세 개로 늘었다.
+const rqMine = new Set();   // 이 기기에서 만든 보수요청 번호(알림용)
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6).padEnd(4, '0');
 function collectReqs() { const out = {};
-  for (const f of state.floors) for (const r of roomsOf(f)) { for (const q of r.info.reqs || []) { q.id ||= Date.now().toString(36) + Math.random().toString(36).slice(2, 6); out[q.id] = { ...q, b: f.bld, fl: f.name, k: r.key, rn: r.info.name }; }
-    for (const q of r.info.sched || []) { q.id ||= Date.now().toString(36) + Math.random().toString(36).slice(2, 6); out[q.id] = { ...q, sc: 1, b: f.bld, fl: f.name, k: r.key, rn: r.info.name }; } }   // 사용일정도 같은 자리에 sc:1을 붙여 올린다
+  for (const f of state.floors) for (const r of roomsOf(f)) { for (const q of r.info.reqs || []) { q.id ||= newId(); out[q.id] = { ...q, b: f.bld, fl: f.name, k: r.key, rn: r.info.name }; }
+    for (const q of r.info.sched || []) { q.id ||= newId(); out[q.id] = { ...q, sc: 1, b: f.bld, fl: f.name, k: r.key, rn: r.info.name }; } }   // 사용일정도 같은 자리에 sc:1을 붙여 올린다
   return out; }
 // 받은 보수요청(reqStore)을 실에 다시 단다. 아직 올리지 못한 것(번호가 없거나 받은 적 없는 번호)은 남겨서 다음에 올린다.
 function attachReqs() {
@@ -2079,8 +2091,8 @@ async function push() {
     else if (r.status === 401 && role === 'admin' && Object.keys(extra).length && Object.keys(main).length) { main['sec/' + pw] = { s: JSON.stringify(state), t }; r = await send(main); reqOk = false; note = '(보수요청·교원용 자료는 못 올림 — 설정의 교원 암호가 Firebase 규칙과 같은지 확인)'; }
     if (r.status === 401) { pw = ''; lsv(KEY + '-pw', ''); pwChanged(); return syncMsg('암호가 틀려 올리지 못했습니다 — 암호를 다시 넣으세요'); }
     if (!r.ok) throw new Error(r.status);
-    if (reqOk) { for (const [id, [n, j]] of Object.entries(sent)) { reqSent[id] = j; reqStore[id] = n; } if (twNew) twSent = twNew; }
-    if (reqOk && tk && location.protocol === 'https:') for (const [id, [n]] of Object.entries(sent)) if (!n.sc && !n.done && !rqSaid.has(id) && Date.now() - parseInt(id.slice(0, 8), 36) < 15 * 60e3) { rqSaid.add(id); fetch(PUSH_API, { method: 'POST', body: JSON.stringify({ act: 'new', tk, id }), keepalive: true }).catch(() => {}); }   /* 방금 만든 보수요청이면 행정실 기기들에 알림(서버가 학교 자료에 실제로 있는지 보고 한 번만 보낸다) */
+    if (reqOk) { for (const [id, [n, j]] of Object.entries(sent)) { reqSent[id] = j; reqStore[id] = n; } if (twNew) twSent = twNew; if (Object.keys(sent).length) lsSave(); }
+    if (reqOk && tk && location.protocol === 'https:') for (const [id, [n]] of Object.entries(sent)) if (!n.sc && rqMine.has(id)) { rqMine.delete(id); fetch(PUSH_API, { method: 'POST', body: JSON.stringify({ act: 'new', tk, id }), keepalive: true }).catch(() => {}); }   /* 이 기기에서 방금 만든 보수요청만 알림을 부른다(다른 기기가 같은 요청을 다시 올려도 알림이 또 가지 않게). 서버도 한 번만 보낸다 */
     if (Object.keys(main).length) mainSent = reqOk ? s : '';
     syncMsg('함께 쓰기: 저장됨' + note);
     if (src === 'old' && !note.startsWith('(예전')) tryMain('sec');   // 방금 암호 자리로 옮겼으면 이제 그 자리를 듣는다
@@ -2102,6 +2114,7 @@ function tryMain(kind) {
 }
 // 보수요청 듣기(교원 암호 자리). 한 건씩 바뀐 것도 받는다.
 function listenReq() {
+  for (const f of state.floors) for (const r of roomsOf(f)) for (const kind of ['reqs', 'sched']) if (r.info[kind]) { r.info[kind] = r.info[kind].filter(q => !q.id || (!(q.id in reqSent) && !(q.id in reqStore))); if (!r.info[kind].length) delete r.info[kind]; }
   if (esReq) esReq.close(); esReq = null; reqReady = false; reqStore = {}; reqSent = {}; const tk = tkey(); listenTw(tk); if (!tk) return maybeBackup();
   const me = esReq = new EventSource(DB + '/req/' + tk + '.json');
   const got = () => { const first = !reqReady; reqReady = needAttach = true; if (!typing() && !pushT && !pushing) applyRemote(); if (first) maybeBackup(); };
@@ -2169,7 +2182,10 @@ function applyRemote() {
   if (remote) { const s = remote; remote = null;
     if (s !== mainJson()) {
       if (!lsv(KEY + '-synced') && lsv(KEY)) lsv(KEY + '-before-sync', lsv(KEY)); // 처음 이어질 때 이 기기에 있던 자료는 따로 남겨 둔다
+      const keep = []; if (tkey()) for (const f of state.floors) for (const r of roomsOf(f)) for (const [kind, list] of [['reqs', r.info.reqs], ['sched', r.info.sched]]) for (const q of list || []) if (!q.id || (!(q.id in reqStore) && !(q.id in reqSent))) keep.push([f.bld, f.name, r.key, r.info.name, kind, q]);
       state = migrate(JSON.parse(s)); cur = Math.min(cur, state.floors.length - 1); lsv(KEY, s); ch = true; if (reqReady) needAttach = true;
+      for (const [b, fn, k, rn, kind, q] of keep) { const f = state.floors.find(x => x.bld === b && x.name === fn), rs = f ? roomsOf(f) : [], r = rs.find(x => x.key === k) || rs.find(x => x.info.name === rn); if (r) (r.info[kind] ||= []).push(q); }   // 아직 못 올린 보수요청·일정은 새 자료에 옮겨 싣는다
+      if (keep.length) { lsSave(); queuePush(); }
       if (twReady && twSent && !twRemote) twRemote = twSent;   // 본 자료를 새로 받았으면 물품·메모를 다시 얹는다
     }
     lsv(KEY + '-synced', '1'); }
@@ -2430,12 +2446,12 @@ $('rn-cancel').onclick = () => { $('reqNew').open = false; };
 $('rn-save').onclick = () => {
   if (noReq()) return; const t = $('rn-text').value.trim(), who = $('rn-who').value.trim(), fi = +$('rn-f').value, key = $('rn-r').value; if (!t) return $('rn-text').focus();
   lsv(KEY + '-who', who); applyRemote(); const r = roomsOf(state.floors[fi]).find(x => x.key === key); if (!r) return fillReqNew(2);
-  (r.info.reqs ||= []).push({ t, who, d: today(), done: false }); const c = cur; cur = fi; log(`보수요청: ${r.info.name} — ${t}`); cur = c;
+  const id = newId(); rqMine.add(id); (r.info.reqs ||= []).push({ id, t, who, d: today(), done: false }); const c = cur; cur = fi; log(`보수요청: ${r.info.name} — ${t}`); cur = c;
   const pf = [...$('rn-ph').files]; $('rn-ph').value = ''; phzLabel($('rn-ph').parentNode);
-  $('rn-text').value = ''; $('reqNew').open = false; save(); render(); phAttach(fi, key, r.info.reqs.length - 1, pf);
+  $('rn-text').value = ''; $('reqNew').open = false; save(); render(); phAttach(fi, key, r.info.reqs.length - 1, pf, id);
 };
 // 보수요청 알림(웹 푸시, 사용자 요청 2026-12-01): 행정실 암호로 들어온 기기만 켤 수 있다. 서버 쪽은 functions/api/push.js
-const PUSH_API = '/api/push', rqSaid = new Set(); let pushSub = null;
+const PUSH_API = '/api/push'; let pushSub = null;
 const pushOk = () => location.protocol === 'https:' && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 const isIos = () => /iP(hone|ad|od)/.test(navigator.platform) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
 const homeApp = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
@@ -2498,7 +2514,7 @@ $('panel').onclick = async e => {
   if (d.reqsave != null) {
     const t = $('r-text').value.trim(), who = $('r-who').value.trim(); if (!t) return $('r-text').focus();
     lsv(KEY + '-who', who); applyRemote(); const r = findSel(); if (!r) return;
-    const pf = [...$('r-ph').files]; (r.info.reqs ||= []).push({ t, who, d: today(), done: false }); log(`보수요청: ${r.info.name} — ${t}`); reqForm = ''; save(); render(); return phAttach(cur, sel, r.info.reqs.length - 1, pf);
+    const pf = [...$('r-ph').files], id = newId(); rqMine.add(id); (r.info.reqs ||= []).push({ id, t, who, d: today(), done: false }); log(`보수요청: ${r.info.name} — ${t}`); reqForm = ''; save(); render(); return phAttach(cur, sel, r.info.reqs.length - 1, pf, id);
   }
   if (d.reqphv != null) return phShow(cur, sel, +d.reqphv); if (d.reqph != null) return phPick(cur, sel, +d.reqph);
   if (ro() && d.itadd == null && d.itdel == null) return;   // 아래는 행정실만(진행 메모·완료·하자보증·냉난방기) — 물품 추가·지움은 교원도
