@@ -61,6 +61,17 @@ with sync_playwright() as p:
     check('끊긴 동안은 안 올라감', '끊김 중 요청' not in reqs(), reqs())
     down[0] = False; c.reload(); c.wait_for_timeout(2500); c.reload(); c.wait_for_timeout(2500)
     check('다시 이어지면 1건만 올라감', reqs().count('끊김 중 요청') == 1, reqs())
+    # 7 두 기기가 같은 요청을 거의 동시에 고침: 행정실 '완료' + 늦게 받은 교원 기기의 사진 붙이기 → 둘 다 남아야 함
+    def node(t_): return next((v for v in (fb.get('req/tchpw') or {}).values() if v.get('t') == t_), None)
+    a.evaluate("(()=>{for(const f of state.floors)for(const r of roomsOf(f))for(const q of r.info.reqs||[])if(q.t==='교원 요청'){q.done=true;q.dd=today()}save()})()"); a.wait_for_timeout(900)
+    t.evaluate("(()=>{for(const f of state.floors)for(const r of roomsOf(f))for(const q of r.info.reqs||[])if(q.t==='교원 요청'){q.ph=[...(q.ph||[]),'p2']}save()})()"); t.wait_for_timeout(1500)
+    n = node('교원 요청') or {}
+    check('동시에 고쳐도 완료·사진 둘 다 남음', n.get('done') is True and 'p2' in (n.get('ph') or []), {k: n.get(k) for k in ('done', 'ph')})
+    # 8 다른 기기에서 지운 요청을 늦게 받은 기기가 고쳐도 되살아나지 않음
+    for k, v in list((fb.get('req/tchpw') or {}).items()):
+        if v.get('t') == '경합 요청': fb.set('req/tchpw/' + k, None)
+    t.evaluate("(()=>{for(const f of state.floors)for(const r of roomsOf(f))for(const q of r.info.reqs||[])if(q.t==='경합 요청'){q.ph=['p3']}save()})()"); t.wait_for_timeout(1500)
+    check('지운 요청을 늦게 고쳐도 되살아나지 않음', node('경합 요청') is None, reqs())
     # 7 화면 오류 없음
     check('화면 오류(pageerror) 없음', not errs, errs[:3])
     b.close()
