@@ -161,7 +161,7 @@
   #wkDlg .ws { display:grid; gap:7px; padding:11px 12px; border:1px solid var(--line); border-radius:10px; background:var(--sheet); } #wkDlg .ws-h { font-size:12px; font-weight:600; color:var(--sub); } #wkDlg .ws-h small { font-weight:400; color:var(--faint); }
   #wkDlg .ws-sel { display:flex; gap:6px; } #wkDlg .ws-sel select { flex:1; min-width:0; background:var(--surface); }
   #wkDlg .ws-chips { display:flex; flex-wrap:wrap; gap:5px; max-height:180px; overflow:auto; } #wkDlg .ws-chips button { padding:4px 10px; font-size:12.5px; border-radius:16px; background:var(--surface); }
-  #wkDlg .ws-chips button.on { background:#2e9e5b; border-color:#2e9e5b; color:#fff; font-weight:600; } #wkDlg .ws-alls { max-height:none; } #wkDlg .ws-chips .ws-all { border-style:dashed; } #wkDlg .wk-nl { display:grid; gap:3px; font-size:12px; color:var(--sub); font-weight:600; } #wkDlg .wk-nrow { display:flex; gap:8px; align-items:center; } #wkDlg .wk-nrow input { flex:1; min-width:0; }
+  #wkDlg .ws-chips button.on { background:#2e9e5b; border-color:#2e9e5b; color:#fff; font-weight:600; } #wkDlg .ws-alls { max-height:none; } #wkDlg .ws-chips .ws-all { border-style:dashed; } #wkDlg #wk-it { margin-top:4px; width:100%; min-width:0; } #wkDlg .wk-nl { display:grid; gap:3px; font-size:12px; color:var(--sub); font-weight:600; } #wkDlg .wk-nrow { display:flex; gap:8px; align-items:center; } #wkDlg .wk-nrow input { flex:1; min-width:0; }
   #wkDlg .wk-kseg { flex:none; } #wkDlg .wk-kseg button { padding:5px 11px; font-size:13px; }
   #wkDlg .ws-chips button.sub { color:var(--faint); border-color:#e6e9ee; background:transparent; font-size:12px; } #wkDlg .ws-chips button.sub.on { color:#fff; background:#2e9e5b; border-color:#2e9e5b; }
   #wkDlg .ws-chips .ws-sep { flex-basis:100%; height:0; border-top:1px dashed var(--line); margin:2px 0; } #wkDlg .ws-chips .ws-all.on { background:#1e7a43; border-style:solid; }
@@ -581,7 +581,7 @@
     <div class="wide ws" id="ws"><span class="ws-h">범위 <small>— 실을 여러 개 고를 수 있습니다(다른 층으로 바꿔도 고른 실은 남습니다)</small></span>
       <div class="ws-sel"><select id="ws-b" aria-label="건물"></select><select id="ws-f" aria-label="층"></select></div>
       <div id="ws-alls" class="ws-chips ws-alls"></div><div id="ws-chips" class="ws-chips"></div><div id="ws-sum" class="ws-sum"></div></div>
-    <div class="wide wk-nl"><span>구분 · 이름</span><div class="wk-nrow"><span class="seg wk-kseg" id="wk-kseg"><button type="button" data-kd="공사">🔧 공사</button><button type="button" data-kd="물품">📦 물품</button></span><input id="wk-t" required placeholder="예: 옥상 방수공사, 냉난방기 교체, 전자칠판 납품" aria-label="이름"></div></div>
+    <div class="wide wk-nl"><span>구분 · 이름</span><div class="wk-nrow"><span class="seg wk-kseg" id="wk-kseg"><button type="button" data-kd="공사">🔧 공사</button><button type="button" data-kd="물품">📦 물품</button></span><input id="wk-t" required placeholder="예: 옥상 방수공사, 냉난방기 교체, 전자칠판 납품" aria-label="이름"></div><select id="wk-it" hidden aria-label="고른 실의 물품에서 고르기"></select></div>
     <label class="wide" id="wk-typeL">공종 (고르면 법정 기간이 들어갑니다)<select id="wk-type"></select></label>
     <label>업체<input id="wk-co" placeholder="업체 이름 (적던 업체는 목록에서 고르기)" list="wk-colist" autocomplete="off"><datalist id="wk-colist"></datalist></label>
     <label>업체 전화<input id="wk-tel" placeholder="대표전화"></label>
@@ -1704,6 +1704,7 @@ function wsRender() {
   const picked = [...wsSel.values()].map(([fi, k]) => { const f = state.floors[fi], r = f && roomsOf(f).find(x => x.key === k); return r ? `${f.bld === wsB ? '' : f.bld + ' '}${f.name} ${r.info.name}` : ''; }).filter(Boolean);
   $('ws-sum').innerHTML = wsMode === 'bld' ? `고른 범위: <b>${esc(wsB)} 건물 전체</b>` : wsMode === 'floor' ? `고른 범위: <b>${esc(wsB)} ${esc(state.floors[wsF].name)} 전체</b>`
     : picked.length ? `고른 실 <b>${picked.length}개</b>: ${esc(picked.join(', '))} <button type="button" data-wsclear>모두 빼기</button>` : '<span class="warn">실을 눌러 고르거나 층·건물 전체를 누르세요.</span>';
+  if (wkItRefresh) wkItRefresh();   // 물품 하자보증: 고른 실이 바뀌면 그 실의 물품 목록도 다시
 }
 $('ws-b').onchange = () => { wsB = $('ws-b').value; const fs = state.floors.map((f, i) => [f, i]).filter(([f]) => f.bld === wsB); wsF = (fs.find(([f]) => f.name === '1층') || fs[0])[1]; if (wsMode !== 'rooms') { wsMode = 'rooms'; } wsRender(); };
 $('ws-f').onchange = () => { wsF = +$('ws-f').value; if (wsMode === 'floor') wsMode = 'rooms'; wsRender(); };
@@ -1713,6 +1714,14 @@ $('ws-alls').onclick = $('ws-chips').onclick = e => { const t = e.target.closest
 $('ws-sum').onclick = e => { if (e.target.dataset.wsclear != null) { wsSel.clear(); wsRender(); } };
 // 업체 이름 비교용(띄어쓰기·(주)·주식회사·㈜·문장부호·대소문자 무시) — 업체별 보기·자동 완성이 같이 쓴다
 const coNorm = c => (c || '').normalize('NFKC').replace(/\(?\s*(주식회사|유한회사|합자회사|주|유|사)\s*\)|㈜|㈔|주식회사|유한회사|합자회사/g, '').replace(/[\s().,·\-_'"]/g, '').toLowerCase();
+// 물품 하자보증을 적을 때 고른 실(고칠 때는 그 기록이 있는 실)의 물품대장 물품을 골라 이름·납품일을 채운다(사용자 요청 2026-12-02)
+let wkItRefresh = null;
+function wkItems(x) {
+  const rs = x ? (x.key ? [[x.fi, roomsOf(state.floors[x.fi]).find(r => r.key === x.key)]] : []) : wsMode === 'rooms' ? [...wsSel.values()].map(([fi, k]) => [fi, roomsOf(state.floors[fi]).find(r => r.key === k)]) : [];
+  const idx = itemIndex(), out = new Map();
+  for (const [fi, r] of rs) if (r) for (const it of itemsFor(r.info, idx, state.floors[fi])) { const k = [it.n, it.s || '', it.c || ''].join('|'), o = out.get(k) || { ...it, q: 0, rooms: new Set() }; o.q += +it.q || 1; o.rooms.add(r.info.name); out.set(k, o); }
+  return { list: [...out.values()].sort((a, b) => a.n.localeCompare(b.n, 'ko', { numeric: true })), many: rs.length > 1 };
+}
 function wkOpen(id, many, at, grp, tpl) {   // tpl = 새로 적을 때 미리 채울 내용(묶음에 '+ 실 추가')   // grp = 같이 고칠 다른 기록들의 번호(같은 내용으로 여러 실에 넣은 묶음)
   const x = id ? wkGet(id) : null, f = state.floors[cur], r = findSel(); if (id && !x) return;
   if (!x) {   // 새로 적기: 범위를 고르는 칸을 연다(정보 창 → 그 실, 도면에서 여러 실 → 그 실들, 층·건물 → 그 범위)
@@ -1730,14 +1739,22 @@ function wkOpen(id, many, at, grp, tpl) {   // tpl = 새로 적을 때 미리 �
   v('sc').innerHTML = x ? `<option>${esc(grp && grp.length ? `${x.where} 외 ${grp.length}곳 (같이 고칩니다)` : x.where)}</option>` : at ? `<option>${esc(atLbl)}</option>` : many ? `<option>고른 실 ${rooms().length}개 (${esc(rooms().map(q => q.info.name).join(', '))})</option>` : `<option value="r">이 실 (${esc(r.info.name)})</option><option value="f">${esc(f.bld)} ${esc(f.name)} 전체</option><option value="b">${esc(f.bld)} 건물 전체</option>`; v('sc').disabled = !!x || !!many || !!at;
   v('type').innerHTML = '<option value="">직접 입력</option>' + WK_TYPES.map(([t, y]) => `<option value="${esc(t)}" data-y="${y}">${esc(t)} — ${y}년</option>`).join('');
   v('kind').value = w.kind || '공사'; v('t').value = w.t || ''; v('type').value = w.type || ''; v('co').value = w.co || ''; v('tel').value = w.tel || ''; v('d').value = w.d || ''; v('y').value = w.y || ''; v('e').value = w.e || '';
-  const kind = () => { v('typeL').hidden = v('kind').value === '물품'; for (const bt of $('wk-kseg').children) bt.className = bt.dataset.kd === v('kind').value ? 'on' : ''; }, calc = () => { v('e').value = wkEnd(v('d').value, +v('y').value) || v('e').value; };
+  let kind = () => { v('typeL').hidden = v('kind').value === '물품'; for (const bt of $('wk-kseg').children) bt.className = bt.dataset.kd === v('kind').value ? 'on' : ''; }, calc = () => { v('e').value = wkEnd(v('d').value, +v('y').value) || v('e').value; };
   // 업체 자동 완성(사용자 요청 2026-11-28): 이미 적은 업체 이름을 목록으로 띄우고(많이 쓴 순), 고르면 전화가 비어 있을 때 그 업체 전화를 채운다
   { const cos = new Map(); for (const y of wkAll()) { const c = (y.w.co || '').trim(); if (!c) continue; const k = coNorm(c), o = cos.get(k) || { n: 0, names: new Map(), tel: '' };
       o.n++; o.names.set(c, (o.names.get(c) || 0) + 1); if (y.w.tel && !o.tel) o.tel = y.w.tel; cos.set(k, o); }
     const list = [...cos.values()].sort((a, b) => b.n - a.n);
     $('wk-colist').innerHTML = list.map(o => { const nm = [...o.names.entries()].sort((a, b) => b[1] - a[1])[0][0]; return `<option value="${esc(nm)}">${o.tel ? esc(o.tel) + ' · ' : ''}${o.n}건</option>`; }).join('');
     v('co').onchange = () => { const o = cos.get(coNorm(v('co').value)); if (o && o.tel && !v('tel').value.trim()) v('tel').value = o.tel; }; }
-  kind(); v('kind').onchange = kind; $('wk-kseg').onclick = e => { const k = e.target.dataset.kd; if (k) { v('kind').value = k; kind(); } };   // 구분: 공사/물품 두 단추(사용자 요청 2026-11-28) v('d').onchange = v('y').oninput = calc;
+  let itL = [];
+  wkItRefresh = () => { const o = wkItems(x), sel = v('it'); itL = o.list;
+    sel.innerHTML = `<option value="">📦 ${itL.length ? (o.many ? '고른 실들' : '이 실') + '의 물품에서 고르기 (' + itL.length + '종)' : '고른 실에 물품대장 물품이 없습니다'}</option>` + itL.map((it, n) => `<option value="${n}">${esc(it.n)}${it.s ? ' · ' + esc(it.s) : ''} ×${it.q}${o.many ? ' — ' + esc([...it.rooms].join(', ')) : ''}</option>`).join('');
+    sel.disabled = !itL.length; sel.hidden = v('kind').value !== '물품'; };
+  v('it').onchange = () => { const it = itL[+v('it').value]; if (!it) return; v('t').value = it.n + (it.s ? ' (' + it.s + ')' : '');
+    if (/^\d{4}-\d{2}-\d{2}$/.test(it.d || '') && (!v('d').value || v('d').value === today())) { v('d').value = it.d; calc(); } v('t').focus(); };   /* 취득일이 있으면 납품일로(직접 적은 날짜는 그대로) */
+  const kind0 = kind; kind = () => { kind0(); if (wkItRefresh) wkItRefresh(); };
+  dlg.addEventListener('close', () => { wkItRefresh = null; }, { once: true });
+  kind(); v('kind').onchange = kind; $('wk-kseg').onclick = e => { const k = e.target.dataset.kd; if (k) { v('kind').value = k; kind(); } }; v('d').onchange = v('y').oninput = calc;   /* 구분: 공사/물품 두 단추(사용자 요청 2026-11-28). 준공일·보증 기간을 바꾸면 만료일 계산 — 2026-11-28부터 이 줄이 주석에 묻혀 안 되던 것을 2026-12-02에 되살림 */
   v('type').onchange = () => { const y = v('type').selectedOptions[0].dataset.y; if (y) { v('y').value = y; calc(); } };
   dlg.querySelector('form').onsubmit = e => { if (!x && e.submitter && e.submitter.value === 'ok' && wsMode === 'rooms' && !wsSel.size) { e.preventDefault(); alert('범위를 골라 주세요. 실을 누르거나 층·건물 전체를 누르면 됩니다.'); } };
   dlg.returnValue = ''; dlg.onclose = () => {
