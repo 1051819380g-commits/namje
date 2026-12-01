@@ -1590,13 +1590,19 @@ async function reqDel(fi, key, n) {
   r2.info.reqs.splice(i, 1); if (!r2.info.reqs.length) delete r2.info.reqs;
   const c = cur; cur = fi; log(`보수요청 지움: ${r2.info.name} — ${q.t}`); cur = c; save(); render(); if ($('reqDlg').open) renderReqs();
 }
-// 완료된 지 3년이 지난 보수요청은 행정실 화면이 열릴 때 저절로 지운다(사용자 요청 2026-12-01). 하루 한 번만 본다.
+// 완료된 지 5년이 지난 보수요청과, 끝난 지 5년이 지난 사용일정은 행정실 화면이 열릴 때 저절로 지운다(사용자 요청 2026-12-01: 3년 → 5년, 일정도). 하루 한 번만 보고, 다 열린 뒤에 돈다.
 let purged = '';
 async function purgeOldReqs() {
   if (role !== 'admin' || purged === today()) return; const tk = tkey(); if (tk && (!reqReady || needAttach)) return; purged = today();
-  const cut = today().replace(/^\d{4}/, y => +y - 3), old = q => !q.sc && !q.del && q.done && q.dd && q.dd < cut;
-  if (tk) { const ids = Object.keys(reqStore).filter(id => reqStore[id] && old(reqStore[id])); if (!ids.length || !(await reqRemove(ids))) return; attachReqs(); log(`완료 3년 지난 보수요청 ${ids.length}건 정리`); }
-  else { let n = 0; for (const f of state.floors) for (const r of roomsOf(f)) if (r.info.reqs) { const k = r.info.reqs.length; r.info.reqs = r.info.reqs.filter(q => !old(q)); n += k - r.info.reqs.length; if (!r.info.reqs.length) delete r.info.reqs; } if (!n) return; log(`완료 3년 지난 보수요청 ${n}건 정리`); }
+  const cut = today().replace(/^\d{4}/, y => +y - 5), end = q => q.rep ? q.until || '' : q.d || '';   /* 일정이 끝난 날: 반복이면 끝 날(없으면 계속이라 남김), 아니면 그날 */
+  const oldR = q => !q.sc && !q.del && q.done && q.dd && q.dd < cut, oldS = q => q.sc && (q.del ? (q.dd || end(q)) : end(q)) && (q.del ? (q.dd || end(q)) : end(q)) < cut;
+  const say = (a, b) => [a && `보수요청 ${a}건`, b && `사용일정 ${b}건`].filter(Boolean).join(' · ');
+  if (tk) { const ids = Object.keys(reqStore).filter(id => { const n = reqStore[id]; return n && (oldR(n) || oldS(n)); }); if (!ids.length) return;
+    const a = ids.filter(id => !reqStore[id].sc).length, b = ids.length - a; if (!(await reqRemove(ids))) return; attachReqs(); log(`5년 지난 기록 정리: ${say(a, b)}`); }
+  else { let a = 0, b = 0; for (const f of state.floors) for (const r of roomsOf(f)) { const i = r.info;
+      if (i.reqs) { const k = i.reqs.length; i.reqs = i.reqs.filter(q => !oldR(q)); a += k - i.reqs.length; if (!i.reqs.length) delete i.reqs; }
+      if (i.sched) { const k = i.sched.length; i.sched = i.sched.filter(q => !oldS({ ...q, sc: 1 })); b += k - i.sched.length; if (!i.sched.length) delete i.sched; } }
+    if (!a && !b) return; log(`5년 지난 기록 정리: ${say(a, b)}`); }
   save(); render();
 }
 // 확인 창(사용자 요청 2026-12-01): 브라우저 기본 confirm 대신 다른 팝업과 같은 모양. 지우는 일이면 빨간 '지우기' 단추.
