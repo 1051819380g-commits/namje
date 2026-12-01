@@ -133,7 +133,7 @@
   body.ro :is(#stats, main ~ section, #setMenu, #reqJump, #scJump, #wkJump, #vWork, #vSch, #vCctv, #ccDlg, #csvBtn, #saveBtn, #itemBtn, #loadBtn, #itemClear, #editLbl, #locOk, [data-acadd], [data-acdel], [data-itadd], [data-itdel], [data-reqadd], [data-reqdone], [data-reqdel], [data-rdel], [data-rq], #reqXls, #log [data-del]) { display:none !important; }
   /* 교원(보수요청만): 고치는 단추·행정실용 화면을 숨긴다. 실 정보 창에는 이름·면적·보수요청만 */
   body.tch :is(#stats, main ~ section, #setMenu, #wkJump, #vAc, #vWork, #vCctv, #ccDlg, #wkMulti, #editLbl, #locOk, [data-reqdone], [data-reqdel], [data-rdel], #reqXls, [data-reqmemo], [data-rq], [data-rm], .mx, [data-acadd], [data-acdel], #panel .wk-head, #panel .wk-item, #panel .wk-note, #panel .acs) { display:none !important; }
-  body.tch #panel .f > :not([for=i-memo]):not(#i-memo) { display:none !important; }   /* 교원: 입력 칸은 메모만 */
+  body.tch #panel .f > :not([for=i-memo]):not(#i-memo):not(.tnm) { display:none !important; }   /* 교원: 입력 칸은 메모만(행정실이 열어 두면 실명도 — .tnm) */
   body.ro #panel :is(input, select, textarea):disabled { opacity:1; color:var(--ink); background:var(--sheet); -webkit-text-fill-color:var(--ink); }
   body.ro #panel :disabled::placeholder { -webkit-text-fill-color:transparent; color:transparent; }
   /* 보수요청 */
@@ -302,7 +302,7 @@
   table.its button { padding:0 7px; color:var(--sub); } table.its .itc { display:block; font-size:11px; color:var(--sub); }   /* 조달코드 */
   /* CCTV(사용자 요청 2026-11-30): 촬영 방향은 반투명 부채꼴, 프로그램별 3색 */
   .ccv path.fan, .ccv circle.fan, .ccv polygon.fan { fill-opacity:.18; stroke-opacity:.55; stroke-width:.08; pointer-events:none; }
-  .ccv .cam { cursor:default; } #plan.ccedit .ccv .cam { cursor:move; touch-action:none; } .set-box #pushBtn.on { color:#1b4f9c; font-weight:700; background:#eef4ff; } .set-box #ccEditBtn.on { color:#b4401a; font-weight:700; background:#fff4f2; } .ccv .hitc { fill:transparent; stroke:none; pointer-events:none; } #plan.ccedit .ccv .hitc { pointer-events:all; } .ccv .hitc[data-cch] { cursor:grab; touch-action:none; }   /* 손가락으로도 잡히게 눈에 안 보이는 넓은 자리 */ .ccv .ccH { fill:#fff; stroke-width:.18; cursor:grab; touch-action:none; } .ccv .ccH:hover, .ccv.on .ccH { stroke-width:.26; } #ccDlg .cc-tip { margin:8px 0 0; font-size:12px; } .ccv .cam circle { stroke:#fff; stroke-width:.14; } .ccv .cam path { fill:#fff; pointer-events:none; }
+  .ccv .cam { cursor:default; } #plan.ccedit .ccv .cam { cursor:move; touch-action:none; } .set-box #tchNameBtn.on, .set-box #pushBtn.on { color:#1b4f9c; font-weight:700; background:#eef4ff; } .set-box #ccEditBtn.on { color:#b4401a; font-weight:700; background:#fff4f2; } .ccv .hitc { fill:transparent; stroke:none; pointer-events:none; } #plan.ccedit .ccv .hitc { pointer-events:all; } .ccv .hitc[data-cch] { cursor:grab; touch-action:none; }   /* 손가락으로도 잡히게 눈에 안 보이는 넓은 자리 */ .ccv .ccH { fill:#fff; stroke-width:.18; cursor:grab; touch-action:none; } .ccv .ccH:hover, .ccv.on .ccH { stroke-width:.26; } #ccDlg .cc-tip { margin:8px 0 0; font-size:12px; } .ccv .cam circle { stroke:#fff; stroke-width:.14; } .ccv .cam path { fill:#fff; pointer-events:none; }
   .ccv.on path.fan, .ccv.on circle.fan { fill-opacity:.3; stroke-opacity:1; stroke-width:.14; } .ccv.on .cam circle { stroke:#16212e; stroke-width:.2; }
   .ccv text { font-weight:700; text-anchor:middle; paint-order:stroke; stroke:#fff; stroke-width:.25; pointer-events:none; }
   #plan.ccplace, #plan.ccplace .room { cursor:crosshair; }
@@ -515,6 +515,7 @@
         <button id="saveBtn">저장파일 내보내기</button>
         <button id="loadBtn">저장파일 불러오기</button>
         <hr>
+        <button id="tchNameBtn" title="켜면 교원 암호로 들어온 선생님도 실 정보 창에서 실 이름을 고칠 수 있습니다. 고친 이름은 행정실 화면이 받아서 본 자료에 넣고 변경 이력에 남깁니다">✏️ 교원 실 이름 수정: 끔</button>
         <button id="memoClear">🧹 실 메모 모두 지우기</button>
         <button id="bakBtn" title="매일 아침 백업해 둔 상태로 되돌립니다">백업에서 되돌리기</button>
         <button id="yearBtn" title="매년 2월 마지막 날 저장한 학년도(3월~2월) 보수요청·사용일정 기록을 엑셀(CSV)로 내려받습니다">📦 학년도 기록 내려받기</button>
@@ -1406,6 +1407,7 @@ function renderPlan() {
   // 층 하나 보기에서 납작한 건물(고등학교 본관 등)은 도면 상자가 너무 얇다 → 높이가 폭의 23%는 되도록 위아래에 같은 만큼 여유를 둔다(사용자 요청 2026-11-30)
   const padY = !site && !allView ? Math.max(0, (w * .23 - (h + 2.4)) / 2) : 0;
   if (view === 'cctv' && ro() || role === 'teacher' && ['ac', 'work'].includes(view)) view = 'use';   // 교원: 에어컨·하자보증·CCTV 보기는 없다(사용자 요청 2026-11-30)
+  $('tchNameBtn').textContent = `✏️ 교원 실 이름 수정: ${state.tchName ? '켬' : '끔'}`; $('tchNameBtn').classList.toggle('on', !!state.tchName);
   renderCcList(); $('ccEditBtn').textContent = `📹 CCTV 수정하기: ${ccEdit ? '켬' : '끔'}`; $('ccEditBtn').classList.toggle('on', ccEdit);
   const svg = $('plan'); svg.classList.toggle('ccedit', view === 'cctv' && ccEdit && !site); svg.classList.toggle('ccplace', view === 'cctv' && !site && !!(ccPlace || ccMoving)); svg.setAttribute('viewBox', `${x0} ${(y0 - padY).toFixed(2)} ${w} ${(h + 2.4 + 2 * padY).toFixed(2)}`); fitPlan(); svg.classList.toggle('site', site); svg.innerHTML = h_; if (site) poseSite();
 }
@@ -1425,7 +1427,7 @@ function renderPanel() {
     ${reqs.map((q, n) => ({ q, n })).filter(x => !x.q.done).sort((a, b) => b.n - a.n).map(({ q, n }) => `<div class="req-item${q.done ? ' done' : ''}" data-rn="${n}"><span class="rt">${esc(q.t)}</span>${phBtn(q, n)}${pmHtml(q, n)}<div class="req-meta"><span>${q.done ? '✅ 완료 ' + esc(q.dd || '') : '🚨 진행 중'}</span><span>요청 ${esc(q.d)}${q.who ? ' · ' + esc(q.who) : ''}</span><button type="button" data-reqmemo="${n}" title="진행 상황을 적어 요청자에게 알리기 (예: 접수하였음, A/S 불렀음) — 적을 때마다 날짜별로 쌓입니다">진행 메모</button><button type="button" data-reqph="${n}" title="사진 붙이기 (요청마다 3장까지)">사진</button><button type="button" data-reqdone="${n}">완료</button></div></div>`).join('')}${reqs.length > openN ? `<p class="hint" style="margin:6px 0 0">✅ 완료 ${reqs.length - openN}건 — 보수요청 목록의 "전체"에서 확인</p>` : ''}</div>` : ''}
   ${scHtml(i, rk)}
   <div class="f">
-    <label for="i-name">실명</label><input id="i-name" data-k="name" value="${esc(i.name)}">
+    <label for="i-name"${state.tchName ? ' class="tnm"' : ''}>실명</label><input id="i-name" data-k="name" value="${esc(i.name)}"${state.tchName ? ' class="tnm"' : ''}>
     <label for="i-use">용도</label><select id="i-use" data-k="use">${Object.keys(USES).map(u => `<option${u === i.use ? ' selected' : ''}>${u}</option>`).join('')}</select>
     <label for="i-area">면적 수정</label><input id="i-area" data-k="area" type="number" step="0.1" min="0" value="${esc(i.area)}" placeholder="비우면 자동 계산">
     <div class="acs"><div class="acs-head"><span>냉난방기 ${i.acs.length ? i.acs.length + '대' : ''}</span><button type="button" data-acadd>+ 냉난방기 추가</button></div>
@@ -1438,7 +1440,7 @@ function renderPanel() {
   <h2 class="it-head"><span>보유 물품 ${its.length ? `${grp.size}종 ${[...grp.values()].reduce((a, b) => a + b, 0)}점` : ''}</span><button type="button" data-itadd>+ 물품 추가</button></h2>
   ${its.length ? `<table class="its"><tr><th>품명</th><th class="n">수량</th><th></th></tr>${[...grp].sort((a, b) => a[0].localeCompare(b[0], 'ko')).map(([n, q]) => `<tr><td style="white-space:normal">${esc(n)}${cds.has(n) ? `<small class="itc">조달 ${[...cds.get(n)].map(esc).join(', ')}</small>` : ''}</td><td class="n"><input type="number" min="0" value="${q}" data-itq="${esc(n)}" aria-label="${esc(n)} 수량"></td><td><button type="button" data-itdel="${esc(n)}" aria-label="${esc(n)} 지우기" title="지우기">×</button></td></tr>`).join('')}</table>`
     : `<p class="hint">${state.items.length ? '연결된 물품이 없습니다. 설정 → "연결 안 된 물품 위치"에서 이름을 누르면 연결됩니다.' : '설정 → 물품대장 넣기로 물품대장 엑셀을 넣으면 나옵니다.'}</p>`}`;
-  if (ro()) for (const x of p.querySelectorAll('.f :is(input, select, textarea)' + (role === 'teacher' ? ':not(#i-memo)' : ''))) x.disabled = true;
+  if (ro()) for (const x of p.querySelectorAll('.f :is(input, select, textarea)' + (role === 'teacher' ? ':not(#i-memo)' + (state.tchName ? ':not(#i-name)' : '') : ''))) x.disabled = true;   /* 교원은 메모, 행정실이 열어 두면 실 이름도(사용자 요청 2026-12-01) */
 }
 // 사용일정(사용자 요청 2026-11-28): 실 정보(info.sched)에 [{d 날짜, s 시작 'HH:MM', e 끝, who 쓰는 사람, t 메모(왜), at 적은 날}]. 행정실·교원 모두 적고 지울 수 있다.
 // 함께 쓰기에서는 보수요청과 같은 자리(req/<교원 암호>/<번호>)에 sc:1을 붙여 한 건씩 올린다. 공개 사본(open·pub 본 자료)에는 넣지 않는다.
@@ -2008,9 +2010,17 @@ function listenOpen() {
   me.addEventListener('put', on); me.addEventListener('patch', on); me.onerror = () => {};
 }
 const twRef = (f, r) => f.bld + '|' + f.name + '|' + r.key;
-const twJson = () => { const memo = {}; for (const f of state.floors) for (const r of roomsOf(f)) if (r.info.memo) memo[twRef(f, r)] = r.info.memo; return JSON.stringify({ items: state.items, memo }); };
+// nm = 교원이 고친 실 이름 {실: {n 새 이름, a 별칭, w 옛 이름}}. 행정실 화면이 받으면 본 자료에 넣고(이력 남김) tw에서는 비운다.
+let twNm = {};
+const twJson = () => { const memo = {}; for (const f of state.floors) for (const r of roomsOf(f)) if (r.info.memo) memo[twRef(f, r)] = r.info.memo; const nm = role === 'admin' ? {} : twNm; return JSON.stringify(Object.keys(nm).length ? { items: state.items, memo, nm } : { items: state.items, memo }); };
 function applyTw(s) { let d; try { d = JSON.parse(s); } catch (e) { return; }
-  state.items = Array.isArray(d.items) ? d.items : []; const m = d.memo || {}; for (const f of state.floors) for (const r of roomsOf(f)) r.info.memo = m[twRef(f, r)] || ''; }
+  state.items = Array.isArray(d.items) ? d.items : []; const m = d.memo || {}; for (const f of state.floors) for (const r of roomsOf(f)) r.info.memo = m[twRef(f, r)] || '';
+  twNm = d.nm && typeof d.nm === 'object' ? d.nm : {}; let folded = 0;
+  for (const f of state.floors) for (const r of roomsOf(f)) { const x = twNm[twRef(f, r)]; if (!x || typeof x.n !== 'string' || !x.n.trim() || x.n === r.info.name) continue;
+    const was = r.info.name; r.info.name = x.n.trim(); if (typeof x.a === 'string') r.info.alias = x.a;
+    if (role === 'admin') { const c = cur; cur = state.floors.indexOf(f); log(`실 이름 변경(교원): ${was} → ${r.info.name}`); cur = c; folded++; } }
+  if (role === 'admin' && Object.keys(twNm).length) { twNm = {}; setTimeout(save, 0); }   // 본 자료에 넣었으니 올려서 tw의 nm을 비운다
+}
 // 한 번만: REQ_WIPE 날짜까지 올라온 보수요청(시험분)을 모두 지운다(사용자 요청 2026-11-27). 붙은 사진과 변경 이력의 보수요청 줄도 같이 지운다.
 // 보수요청은 화면에서 지울 수 없게 해 두었으므로, 이렇게 행정실 화면이 열릴 때 한 번 치운다. 치웠다는 표시는 state.reqWiped에 남긴다.
 const REQ_WIPE = '2026-12-01', WIPE_MS = Date.parse('2026-12-01T10:00:00+09:00'); let wiping = false;   /* 두 번째 정리(사용자 요청 2026-12-01 09:54): 그 시각 전에 만든 보수요청은 모두 시험분 — 지우기 전에 건수를 보여 주고 묻는다 */
@@ -2508,7 +2518,7 @@ $('panel').onclick = async e => {
   r.info.acN = r.info.acs.length; save(); render();
 };
 addEventListener('keydown', e => { if (e.key === 'Escape' && sel && !$('mapDlg').open && !$('locDlg').open && !$('reqDlg').open && !$('doneDlg').open && !$('wkDlg').open && !$('wkList').open && !$('phDlg').open && !$('pwDlg').open && !document.querySelector('.secdlg[open]')) { sel = null; render(); } });
-$('panel').onchange = e => { if (noReq() || (ro() && e.target.dataset.k !== 'memo' && e.target.dataset.itq == null)) return;   // 교원은 실 메모와 물품 수량만
+$('panel').onchange = e => { if (noReq() || (ro() && e.target.dataset.k !== 'memo' && e.target.dataset.itq == null && !(e.target.dataset.k === 'name' && role === 'teacher' && state.tchName))) return;   // 교원은 실 메모와 물품 수량만(행정실이 열어 두면 실 이름도)
   applyRemote(); // 입력하는 동안 미뤄 둔 남의 변경을 먼저 받고 그 위에 고친다
   const k = e.target.dataset.k, ac = e.target.dataset.ac, r = findSel(); if (!r) return;
   const v = e.target.value.trim();
@@ -2517,8 +2527,10 @@ $('panel').onchange = e => { if (noReq() || (ro() && e.target.dataset.k !== 'mem
   if (!k) return;
   if (k === 'area' && v !== String(r.info.area)) log(`면적 직접 수정: ${r.info.name} ${fmt(r.area)}㎡ → ${v === '' ? '자동 계산 ' + fmt(r.calc) : fmt(+v)}㎡`);
   const had = k === 'name' ? roomItems(r).length : 0, was = r.info.name;
+  if (k === 'name' && ro() && (!v || v === was)) return render();   // 교원: 빈 이름은 받지 않는다
   r.info[k] = v;
   if (had && roomItems(r).length < had) r.info.alias = [r.info.alias, was].filter(Boolean).join(',');
+  if (k === 'name' && ro()) twNm[twRef(state.floors[cur], r)] = { n: v, a: r.info.alias || '', w: was };   // 교원이 고친 이름은 tw 자리로 보내 행정실이 받는다
   save(); render();
 };
 // 연결되지 않은 위치를 누르면 그 위치의 물품을 먼저 보여 주고, "연결하기"를 눌러야 고른 실에 이어진다
@@ -2548,6 +2560,7 @@ function exportCsv(bld) { const idx = itemIndex(), q = s => `"${String(s ?? '').
   for (const f of state.floors) if (!bld || f.bld === bld) for (const r of roomsOf(f)) rows.push([f.bld, f.name, r.info.name, r.info.use, fmt(r.area), r.units ? unitLabel(r.units) : '', acSum(r.info), r.info.acN || '', uniq(r.info, 'y'), uniq(r.info, 'm'), itemsFor(r.info, idx, f).length || '', r.info.memo]);
   download(`실별현황_${bld ? bld.replace(/ /g, '') + '_' : ''}${today()}.csv`, '﻿' + rows.map(r => r.map(q).join(',')).join('\r\n'), 'text/csv'); }
 $('csvBtn').onclick = () => exportCsv();
+$('tchNameBtn').onclick = () => { if (ro()) return; applyRemote(); state.tchName = !state.tchName; log(`교원 실 이름 수정 ${state.tchName ? '켬' : '끔'}`); save(); render(); };
 $('yearBtn').onclick = () => yearDownload();
 // 보수요청 목록 엑셀(CSV) 내려받기(행정실, 사용자 요청 2026-12-01): 지금 보이는 목록(진행 중 / 전체) 그대로, 진행 메모는 한 칸에 날짜와 함께
 $('reqXls').onclick = () => { if (ro()) return;
