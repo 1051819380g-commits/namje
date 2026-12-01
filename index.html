@@ -518,6 +518,7 @@
         <hr>
         <button id="memoClear">🧹 실 메모 모두 지우기</button>
         <button id="bakBtn" title="매일 아침 백업해 둔 상태로 되돌립니다">백업에서 되돌리기</button>
+        <button id="yearBtn" title="매년 2월 마지막 날 저장한 학년도(3월~2월) 보수요청·사용일정 기록을 엑셀(CSV)로 내려받습니다">📦 학년도 기록 내려받기</button>
         <button id="tpwBtn" title="교원이 보수요청을 올릴 때 쓰는 암호">교원 암호 정하기</button>
       </div></details>
       <input type="file" id="loadFile" accept=".json" hidden>
@@ -2103,10 +2104,42 @@ function listenReq() {
 }
 // 백업: 행정실 암호로 연 화면이 오전 8시 이후 그날 처음 자료를 받았을 때, 받은 그대로를 bak/<암호>/<날짜>에 한 번 넣는다(서버가 없어 정각에 돌릴 수는 없다 — 그날 행정실에서 아무도 안 열면 그날 백업은 없다).
 // 날짜 백업은 30일치, 되돌리기 직전 백업(pre-…)은 5개만 남긴다.
+// 학년도 기록 보관(사용자 요청 2026-12-01): 매년 2월 마지막 날(28일, 윤년 29일) 행정실 화면이 처음 열릴 때, 끝나는 학년도(3/1~2월 말)의
+// 보수요청·사용일정을 bak/<행정실 암호>/year-<학년도>에 저장한다. 그날 뒤에 올라온 것까지 담으려고 3월 1일 이후 처음 열릴 때 한 번 더 덮어써서 마무리한다.
+// 하루 백업(날짜 이름)과 달리 지우지 않고 계속 둔다. 2026학년도(2027-02-28)부터.
+const febEnd = y => (y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0)) ? `${y}-02-29` : `${y}-02-28`;
+function yearRows(sy) {
+  const from = `${sy}-03-01`, to = febEnd(sy + 1), reqs = [], sched = [];
+  for (const f of state.floors) for (const r of roomsOf(f)) { const w = { b: f.bld, fl: f.name, rn: r.info.name };
+    for (const q of r.info.reqs || []) if (!q.del && q.d >= from && q.d <= to) reqs.push({ ...w, ...q });
+    for (const q of r.info.sched || []) if (!q.del && (q.rep ? q.d <= to && (q.until || q.d) >= from : q.d >= from && q.d <= to)) sched.push({ ...w, ...q }); }
+  return { sy, from, to, at: today(), reqs, sched };
+}
+async function yearArchive() {
+  try { const t0 = today(), Y = +t0.slice(0, 4), sy = t0 >= febEnd(Y) ? Y - 1 : Y - 2; if (sy < 2026) return;
+    const at = await (await fetch(`${DB}/bak/${pw}/year-${sy}/at.json`)).json();
+    if (at && (at > febEnd(sy + 1) || t0 <= febEnd(sy + 1))) return;   // 이미 마무리했거나, 오늘(2월 말일) 이미 저장함
+    const v = yearRows(sy), t = Date.now();
+    const r = await fetch(DB + '/.json', { method: 'PATCH', body: JSON.stringify({ [`bak/${pw}/year-${sy}`]: { at: v.at, s: JSON.stringify(v), t }, ['gate/' + pw]: t }) });
+    if (r.ok) log(`${sy}학년도 기록 보관${at ? '(마무리)' : ''}: 보수요청 ${v.reqs.length}건 · 사용일정 ${v.sched.length}건`);
+  } catch (e) {}
+}
+// 설정: 보관한 학년도 기록을 엑셀(CSV)로 내려받기
+async function yearDownload() { if (ro()) return;
+  try { const keys = await (await fetch(DB + '/bak/' + pw + '.json?shallow=true')).json(), ys = Object.keys(keys && !keys.error ? keys : {}).filter(k => /^year-\d{4}$/.test(k)).map(k => k.slice(5)).sort().reverse();
+    if (!ys.length) return alert('아직 보관한 학년도 기록이 없습니다.\n매년 2월 마지막 날 행정실 화면이 처음 열릴 때 그 학년도(3월~2월) 기록이 저장됩니다. 첫 보관은 2027년 2월 28일(2026학년도)입니다.');
+    const sy = ys.length === 1 ? ys[0] : (prompt('내려받을 학년도를 적으세요.\n\n' + ys.join('\n'), ys[0]) || '').trim(); if (!sy) return; if (!ys.includes(sy)) return alert('그 학년도 기록이 없습니다.');
+    const b = await (await fetch(`${DB}/bak/${pw}/year-${sy}.json`)).json(); if (!b || !b.s) return alert('기록을 읽지 못했습니다.'); const v = JSON.parse(b.s);
+    const c = x => { x = String(x ?? ''); return /[",\r\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; }, memo = q => msOf(q).map(m => `${m.d} ${m.t}`).join('\n');
+    const rows = [['구분', '건물', '층', '실', '날짜', '시간', '반복', '내용', '요청자·사용자', '상태', '완료일', '진행 메모']]
+      .concat(v.reqs.map(q => ['보수요청', q.b, q.fl, q.rn, q.d, '', '', q.t, q.who, q.done ? '완료' : '진행 중', q.done ? q.dd : '', memo(q)]))
+      .concat(v.sched.map(q => ['사용일정', q.b, q.fl, q.rn, q.d, `${q.s}–${q.e}`, q.rep ? `${repLbl(q)} (${q.until}까지)` : '', q.t, q.who, '', '', '']));
+    download(`${sy}학년도_보수요청·사용일정_${v.at}저장.csv`, '﻿' + rows.map(r => r.map(c).join(',')).join('\r\n'), 'text/csv');
+  } catch (e) { alert('기록을 읽지 못했습니다 — 인터넷 연결을 확인해 주세요.'); } }
 async function maybeBackup() {
   const day = today(); if (role !== 'admin' || src !== 'sec' || new Date().getHours() < 8 || bakDay === day) return;
   if (tkey() && (!reqReady || !twReady || twRemote || needAttach)) return;   // 보수요청·물품·메모까지 다 받은 뒤의 모습을 백업한다
-  bakDay = day;
+  bakDay = day; yearArchive();
   try { const keys = await (await fetch(DB + '/bak/' + pw + '.json?shallow=true')).json() || {}; if (keys.error || keys[day]) return;
     const t = Date.now(), body = { ['bak/' + pw + '/' + day]: { s: JSON.stringify(state), t }, ['gate/' + pw]: t }, old = re => Object.keys(keys).filter(k => re.test(k)).sort();
     for (const k of [...old(/^\d{4}-\d\d-\d\d$/).slice(0, -29), ...old(/^pre-/).slice(0, -5)]) body['bak/' + pw + '/' + k] = null;
@@ -2148,7 +2181,7 @@ $('tpwBtn').onclick = () => { if (ro()) return;
 // 설정: 백업에서 되돌리기. 되돌리기 직전 상태도 pre-… 이름으로 남긴다.
 $('bakBtn').onclick = async () => { if (ro()) return;
   try {
-    const keys = await (await fetch(DB + '/bak/' + pw + '.json?shallow=true')).json(), list = Object.keys(keys && !keys.error ? keys : {}).sort().reverse();
+    const keys = await (await fetch(DB + '/bak/' + pw + '.json?shallow=true')).json(), list = Object.keys(keys && !keys.error ? keys : {}).filter(k => !k.startsWith('year-')).sort().reverse();
     if (!list.length) return alert('아직 백업이 없습니다.\n백업은 매일 오전 8시 이후 행정실 암호로 처음 열 때 하루 한 번 만들어집니다.');
     const d = (prompt('되돌릴 백업 이름을 적으세요(날짜 = 그날 아침 상태, pre-… = 되돌리기 직전 상태).\n\n' + list.join('\n'), list[0]) || '').trim(); if (!d) return;
     if (!list.includes(d)) return alert('그런 이름의 백업이 없습니다.');
@@ -2517,6 +2550,7 @@ function exportCsv(bld) { const idx = itemIndex(), q = s => `"${String(s ?? '').
   for (const f of state.floors) if (!bld || f.bld === bld) for (const r of roomsOf(f)) rows.push([f.bld, f.name, r.info.name, r.info.use, fmt(r.area), r.units ? unitLabel(r.units) : '', acSum(r.info), r.info.acN || '', uniq(r.info, 'y'), uniq(r.info, 'm'), itemsFor(r.info, idx, f).length || '', r.info.memo]);
   download(`실별현황_${bld ? bld.replace(/ /g, '') + '_' : ''}${today()}.csv`, '﻿' + rows.map(r => r.map(q).join(',')).join('\r\n'), 'text/csv'); }
 $('csvBtn').onclick = () => exportCsv();
+$('yearBtn').onclick = () => yearDownload();
 // 보수요청 목록 엑셀(CSV) 내려받기(행정실, 사용자 요청 2026-12-01): 지금 보이는 목록(진행 중 / 전체) 그대로, 진행 메모는 한 칸에 날짜와 함께
 $('reqXls').onclick = () => { if (ro()) return;
   const all = []; state.floors.forEach(f => { for (const r of roomsOf(f)) for (const q of r.info.reqs || []) all.push({ f, r, q }); });
