@@ -302,6 +302,7 @@
   table.its button { padding:0 7px; color:var(--sub); } table.its .itc { display:block; font-size:11px; color:var(--sub); }   /* 조달코드 */
   /* CCTV(사용자 요청 2026-11-30): 촬영 방향은 반투명 부채꼴, 프로그램별 3색 */
   .ccv path.fan, .ccv circle.fan, .ccv polygon.fan { fill-opacity:.18; stroke-opacity:.55; stroke-width:.08; pointer-events:none; }
+  #itDlg .it-mv { display:flex; gap:6px; min-width:0; } #itDlg .it-mv select { flex:1; min-width:0; } #itDlg .it-mv #it-mb { flex:1.6; } #itDlg .it-mv.moved select { border-color:#e08a00; background:#fff7e6; }
   #panel .its td.it-ed { cursor:pointer; } #panel .its td.it-ed:hover { color:#1b4f9c; text-decoration:underline; text-underline-offset:3px; } #panel .its td.it-ed small { pointer-events:none; }
   .ccv .cam { cursor:default; } #plan.ccedit .ccv .cam { cursor:move; touch-action:none; } .set-box #tchNameBtn.on, .set-box #pushBtn.on { color:#1b4f9c; font-weight:700; background:#eef4ff; } .set-box #ccEditBtn.on { color:#b4401a; font-weight:700; background:#fff4f2; } .ccv .hitc { fill:transparent; stroke:none; pointer-events:none; } #plan.ccedit .ccv .hitc { pointer-events:all; } .ccv .hitc[data-cch] { cursor:grab; touch-action:none; }   /* 손가락으로도 잡히게 눈에 안 보이는 넓은 자리 */ .ccv .ccH { fill:#fff; stroke-width:.18; cursor:grab; touch-action:none; } .ccv .ccH:hover, .ccv.on .ccH { stroke-width:.26; } #ccDlg .cc-tip { margin:8px 0 0; font-size:12px; } .ccv .cam circle { stroke:#fff; stroke-width:.14; } .ccv .cam path { fill:#fff; pointer-events:none; }
   .ccv.on path.fan, .ccv.on circle.fan { fill-opacity:.3; stroke-opacity:1; stroke-width:.14; } .ccv.on .cam circle { stroke:#16212e; stroke-width:.2; }
@@ -445,6 +446,8 @@
     header.open .bar > .grp.push > * { width:100%; box-sizing:border-box; justify-content:center; text-align:center; margin:0; }
     header.open .bar > .grp.push > [hidden], header.open .bar > .grp.push > input[type=file] { display:none; }
     #setMenu summary { display:block; text-align:center; }
+    /* 휴대폰(사용자 요청 2026-12-02 점검): 물품 고치기 창의 위치는 건물 한 줄, 층·실 한 줄로(좁은 갤럭시에서 글자가 잘렸다). 물품 지우기 ×는 손가락 크기로 */
+    #itDlg .it-mv { flex-wrap:wrap; } #itDlg .it-mv #it-mb { flex:1 1 100%; } #panel [data-itdel] { min-width:36px; min-height:36px; }
     /* 휴대폰: 설정 메뉴는 ⚙ 위치(한 줄·두 줄)와 상관없이 화면 아래에서 올라오는 판으로 연다(사용자 요청 2026-12-01: 좁은 갤럭시에서 ⚙가 둘째 줄 왼쪽으로 가면 메뉴가 화면 밖으로 열림) */
     .set-box { position:fixed !important; left:8px !important; right:8px !important; top:auto !important; bottom:calc(8px + env(safe-area-inset-bottom)) !important; z-index:300; min-width:0; max-height:72dvh; overflow-y:auto; overscroll-behavior:contain; padding:8px; border-radius:16px; box-shadow:0 -6px 30px rgba(22,33,46,.28); }
     .set-box button { white-space:normal; min-height:44px; font-size:15px; } .set-box hr { margin:4px 2px; }
@@ -631,6 +634,7 @@
     <label for="it-c">조달코드</label><input id="it-c" inputmode="numeric" autocomplete="off" placeholder="물품목록번호 — 모르면 비워 두세요">
     <label for="it-s">규격</label><input id="it-s" autocomplete="off" placeholder="(선택) 모델명·크기">
     <label for="it-q">수량</label><input id="it-q" type="number" min="1" value="1">
+    <label for="it-mb" class="it-mvl">위치</label><div class="it-mv"><select id="it-mb" aria-label="건물"></select><select id="it-mf" aria-label="층"></select><select id="it-mr" aria-label="실"></select></div>
   </div>
   <datalist id="it-names"></datalist>
   <div class="acts"><button value="cancel">취소</button><button value="ok" class="primary" id="itOk">추가</button></div>
@@ -2832,26 +2836,39 @@ $('it-n').onchange = () => { const v = $('it-n').value.trim(), hit = v && state.
 // 물품 창: 추가(이름 없이 열기) / 고치기(품명을 누르면 — 사용자 요청 2026-12-02). 고칠 때 같은 이름으로 여러 줄(조달코드·규격이 다른)이 있으면
 // 이름은 모두 바꾸고, 조달코드·규격은 창에서 바꾼 경우에만 모두 그 값으로, 수량은 합계로 맞춘다. 수량을 0으로 하면 묻고 지운다.
 let itEdit = null;
+// 물품 옮기기(사용자 요청 2026-12-02): 고치기 창의 '위치'에서 다른 건물·층·실을 고르면 저장할 때 그 실로 옮긴다
+function fillItMove(lv = 0) {
+  const B = $('it-mb'), F = $('it-mf'), R = $('it-mr'), opt = (v, t) => `<option value="${esc(v)}">${esc(t)}</option>`;
+  if (lv < 1) { B.innerHTML = [...new Set(state.floors.map(f => f.bld))].map(b => opt(b, b)).join(''); B.value = state.floors[cur].bld; }
+  if (lv < 2) { const fs = state.floors.map((f, i) => [f, i]).filter(([f]) => f.bld === B.value); F.innerHTML = fs.map(([f, i]) => opt(i, f.name)).join('');
+    F.value = lv < 1 ? cur : (fs.find(([f]) => f.name === '1층') || fs[0])[1]; if (F.selectedIndex < 0) F.selectedIndex = 0; }
+  R.innerHTML = roomsOf(state.floors[+F.value]).filter(r => !/뚫림/.test(r.info.name)).map(r => [r.info.name, r.key]).sort((a, b) => a[0].localeCompare(b[0], 'ko', { numeric: true })).map(([n, k]) => opt(k, n)).join('');
+  if (lv < 1) R.value = itFor.slice(itFor.indexOf(':') + 1); if (R.selectedIndex < 0) R.selectedIndex = 0;
+  $('it-mr').parentNode.classList.toggle('moved', +F.value !== cur || R.value !== itFor.slice(itFor.indexOf(':') + 1));
+}
+$('it-mb').onchange = () => fillItMove(1); $('it-mf').onchange = () => fillItMove(2); $('it-mr').onchange = () => fillItMove(3);
 function itOpen(r, name) {
   itFor = cur + ':' + r.key; $('itWhere').textContent = `${state.floors[cur].bld} ${state.floors[cur].name} · ${r.info.name}`;
   const rows = name != null ? roomItems(r, name) : [], uniq = k => [...new Set(rows.map(it => it[k] || '').filter(Boolean))].join(', ');
   itEdit = name != null && rows.length ? { name, c: uniq('c'), s: uniq('s') } : null;
   $('itTitle').textContent = itEdit ? '물품 고치기' : '물품 추가'; $('itOk').textContent = itEdit ? '저장' : '추가';
   $('it-n').value = itEdit ? name : ''; $('it-c').value = itEdit ? itEdit.c : ''; $('it-s').value = itEdit ? itEdit.s : ''; $('it-q').value = itEdit ? rows.reduce((a, it) => a + (+it.q || 1), 0) : 1;
-  $('it-q').min = itEdit ? 0 : 1;
+  $('it-q').min = itEdit ? 0 : 1; for (const x of document.querySelectorAll('#itDlg .it-mvl, #itDlg .it-mv')) x.hidden = !itEdit; if (itEdit) fillItMove();
   $('it-names').innerHTML = [...new Set(state.items.map(it => it.n))].sort((a, b) => a.localeCompare(b, 'ko')).slice(0, 500).map(n => `<option value="${esc(n)}">`).join('');
   $('itDlg').returnValue = ''; $('itDlg').showModal(); $('it-n').focus();
 }
 $('itDlg').onclose = async () => { if ($('itDlg').returnValue !== 'ok') return; const fi = itFor.slice(0, itFor.indexOf(':')), key = itFor.slice(itFor.indexOf(':') + 1);   // 실 키에도 ':'가 들어 있다
-  const name = $('it-n').value.trim(), n = Math.round(+$('it-q').value), c = $('it-c').value.trim(), sp = $('it-s').value.trim(), ed = itEdit; itEdit = null;
+  const name = $('it-n').value.trim(), n = Math.round(+$('it-q').value), c = $('it-c').value.trim(), sp = $('it-s').value.trim(), ed = itEdit, mf = +$('it-mf').value, mk = $('it-mr').value; itEdit = null;
   if (!name || !(n > 0 || (ed && n === 0))) return alert('물품명과 수량(1 이상)을 넣어 주세요.');
   applyRemote(); const r = findSel(); if (+fi !== cur || !r || r.key !== key) return;
   if (!ed) { addItem(r, name, n, c, sp); save(); return render(); }
   const rows = roomItems(r, ed.name); if (!rows.length) return alert('창을 연 사이에 이 물품이 바뀌었습니다. 다시 열어 주세요.');
   if (n === 0) { if (!await ask(`이 실의 "${ed.name}"을(를) 물품 목록에서 지웁니다. 계속할까요?`)) return; setItemQty(r, ed.name, 0); log(`물품 지움: ${r.info.name} — ${ed.name}`); save(); return render(); }
   setItemQty(r, ed.name, n);   // 수량을 먼저 맞추고(이 물품 줄만), 남은 줄의 이름·코드·규격을 바꾼다 — 이미 같은 이름이 있던 물품의 수량은 건드리지 않게
-  for (const it of roomItems(r, ed.name)) { it.n = name; if (c !== ed.c) it.c = c; if (sp !== ed.s) it.s = sp; }
-  const what = [name !== ed.name && `${ed.name} → ${name}`, c !== ed.c && `조달 ${c || '(비움)'}`, sp !== ed.s && `규격 ${sp || '(비움)'}`].filter(Boolean).join(', ');
+  const left = roomItems(r, ed.name); for (const it of left) { it.n = name; if (c !== ed.c) it.c = c; if (sp !== ed.s) it.s = sp; }
+  const tf = state.floors[mf], tr = tf && roomsOf(tf).find(x => x.key === mk), moved = tr && (mf !== cur || mk !== r.key);
+  if (moved) for (const it of left) it.loc = `(${tf.bld})(${tf.name === '지하 1층' ? '지하' : tf.name})${tr.info.name}`;   // addItem과 같은 위치 글자
+  const what = [name !== ed.name && `${ed.name} → ${name}`, c !== ed.c && `조달 ${c || '(비움)'}`, sp !== ed.s && `규격 ${sp || '(비움)'}`, moved && `${n}점을 ${tf.bld} ${tf.name} ${tr.info.name}(으)로 옮김`].filter(Boolean).join(', ');
   if (what) log(`물품 고침: ${r.info.name} — ${what}`); save(); render(); };
 
 // 자체 점검: 벽을 허물었다 다시 세워도 면적 합과 실 수가 그대로여야 한다
