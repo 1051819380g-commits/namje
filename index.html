@@ -302,6 +302,7 @@
   table.its button { padding:0 7px; color:var(--sub); } table.its .itc { display:block; font-size:11px; color:var(--sub); }   /* 조달코드 */
   /* CCTV(사용자 요청 2026-11-30): 촬영 방향은 반투명 부채꼴, 프로그램별 3색 */
   .ccv path.fan, .ccv circle.fan, .ccv polygon.fan { fill-opacity:.18; stroke-opacity:.55; stroke-width:.08; pointer-events:none; }
+  #panel .its td.it-ed { cursor:pointer; } #panel .its td.it-ed:hover { color:#1b4f9c; text-decoration:underline; text-underline-offset:3px; } #panel .its td.it-ed small { pointer-events:none; }
   .ccv .cam { cursor:default; } #plan.ccedit .ccv .cam { cursor:move; touch-action:none; } .set-box #tchNameBtn.on, .set-box #pushBtn.on { color:#1b4f9c; font-weight:700; background:#eef4ff; } .set-box #ccEditBtn.on { color:#b4401a; font-weight:700; background:#fff4f2; } .ccv .hitc { fill:transparent; stroke:none; pointer-events:none; } #plan.ccedit .ccv .hitc { pointer-events:all; } .ccv .hitc[data-cch] { cursor:grab; touch-action:none; }   /* 손가락으로도 잡히게 눈에 안 보이는 넓은 자리 */ .ccv .ccH { fill:#fff; stroke-width:.18; cursor:grab; touch-action:none; } .ccv .ccH:hover, .ccv.on .ccH { stroke-width:.26; } #ccDlg .cc-tip { margin:8px 0 0; font-size:12px; } .ccv .cam circle { stroke:#fff; stroke-width:.14; } .ccv .cam path { fill:#fff; pointer-events:none; }
   .ccv.on path.fan, .ccv.on circle.fan { fill-opacity:.3; stroke-opacity:1; stroke-width:.14; } .ccv.on .cam circle { stroke:#16212e; stroke-width:.2; }
   .ccv text { font-weight:700; text-anchor:middle; paint-order:stroke; stroke:#fff; stroke-width:.25; pointer-events:none; }
@@ -624,7 +625,7 @@
   <div class="acts"><button type="button" id="ccDel" class="danger">삭제</button><button type="button" id="ccMv">위치 옮기기</button><button value="close" class="primary">닫기</button></div>
 </form></dialog>
 <dialog id="itDlg"><form method="dialog">
-  <h2>물품 추가 <small id="itWhere" class="hint"></small></h2>
+  <h2><span id="itTitle">물품 추가</span> <small id="itWhere" class="hint"></small></h2>
   <div class="f">
     <label for="it-n">물품명</label><input id="it-n" list="it-names" autocomplete="off" placeholder="예: 전자칠판, 책상">
     <label for="it-c">조달코드</label><input id="it-c" inputmode="numeric" autocomplete="off" placeholder="물품목록번호 — 모르면 비워 두세요">
@@ -632,7 +633,7 @@
     <label for="it-q">수량</label><input id="it-q" type="number" min="1" value="1">
   </div>
   <datalist id="it-names"></datalist>
-  <div class="acts"><button value="cancel">취소</button><button value="ok" class="primary">추가</button></div>
+  <div class="acts"><button value="cancel">취소</button><button value="ok" class="primary" id="itOk">추가</button></div>
 </form></dialog>
 <dialog id="mapDlg"><form method="dialog">
   <h2>물품대장의 어느 열을 쓸까요?</h2>
@@ -1429,7 +1430,7 @@ function renderPanel() {
   const i = r.info, its = itemsFor(i, itemIndex(), state.floors[cur]), grp = new Map();
   const reqs = i.reqs || [], openN = reqs.filter(q => !q.done).length, rk = cur + ':' + r.key, F = state.floors[cur];
   const ws = wkAll().filter(x => x.key ? x.fi === cur && x.key === r.key : x.w.b === F.bld && (!x.w.fl || x.w.fl === F.name));   // 이 실 + 이 층 전체 + 이 건물 전체
-  const cds = new Map(); for (const it of its) { grp.set(it.n, (grp.get(it.n) || 0) + (+it.q || 1)); if (it.c) (cds.get(it.n) || cds.set(it.n, new Set()).get(it.n)).add(it.c); }
+  const cds = new Map(), sps = new Map(); for (const it of its) { grp.set(it.n, (grp.get(it.n) || 0) + (+it.q || 1)); if (it.c) (cds.get(it.n) || cds.set(it.n, new Set()).get(it.n)).add(it.c); if (it.s) (sps.get(it.n) || sps.set(it.n, new Set()).get(it.n)).add(it.s); }
   p.innerHTML = `<button class="p-close" data-close aria-label="닫기" title="닫기 (Esc)">×</button><div class="p-eyebrow">${esc(state.floors[cur].bld)} ${esc(state.floors[cur].name)}</div>
   <div class="p-name">${esc(i.name)}<button type="button" class="req-btn" data-reqadd title="이 실의 보수요청 적기">🚨 보수요청${openN ? ' ' + openN : ''}</button><button type="button" class="req-btn sc-btn" data-scadd title="이 실의 사용일정 적기">📅 사용일정${scUp(i) ? ' ' + scUp(i) : ''}</button></div>
   <div class="p-area"><b>${fmt(r.area)}㎡</b><span>${r.units ? unitLabel(r.units) + ' · ' : ''}${i.area !== '' ? `직접 입력 (계산값 ${fmt(r.calc)}㎡)` : '자동 계산'}</span></div>
@@ -1448,7 +1449,7 @@ function renderPanel() {
   <h2 class="it-head wk-head"><span>공사·하자보증 ${ws.length ? ws.length + '건' : ''}</span><button type="button" data-wkadd>+ 공사·물품 추가</button></h2>
   ${ws.length ? ws.sort(wkSort).map(wkHtml).join('') : ''}
   <h2 class="it-head"><span>보유 물품 ${its.length ? `${grp.size}종 ${[...grp.values()].reduce((a, b) => a + b, 0)}점` : ''}</span><button type="button" data-itadd>+ 물품 추가</button></h2>
-  ${its.length ? `<table class="its"><tr><th>품명</th><th class="n">수량</th><th></th></tr>${[...grp].sort((a, b) => a[0].localeCompare(b[0], 'ko')).map(([n, q]) => `<tr><td style="white-space:normal">${esc(n)}${cds.has(n) ? `<small class="itc">조달 ${[...cds.get(n)].map(esc).join(', ')}</small>` : ''}</td><td class="n"><input type="number" min="0" value="${q}" data-itq="${esc(n)}" aria-label="${esc(n)} 수량"></td><td><button type="button" data-itdel="${esc(n)}" aria-label="${esc(n)} 지우기" title="지우기">×</button></td></tr>`).join('')}</table>`
+  ${its.length ? `<table class="its"><tr><th>품명</th><th class="n">수량</th><th></th></tr>${[...grp].sort((a, b) => a[0].localeCompare(b[0], 'ko')).map(([n, q]) => `<tr><td style="white-space:normal" class="it-ed" data-itedit="${esc(n)}" title="눌러서 이름·조달코드·규격·수량 고치기">${esc(n)}${sps.has(n) ? `<small class="itc">${[...sps.get(n)].map(esc).join(', ')}</small>` : ''}${cds.has(n) ? `<small class="itc">조달 ${[...cds.get(n)].map(esc).join(', ')}</small>` : ''}</td><td class="n"><input type="number" min="0" value="${q}" data-itq="${esc(n)}" aria-label="${esc(n)} 수량"></td><td><button type="button" data-itdel="${esc(n)}" aria-label="${esc(n)} 지우기" title="지우기">×</button></td></tr>`).join('')}</table>`
     : `<p class="hint">${state.items.length ? '연결된 물품이 없습니다. 설정 → "연결 안 된 물품 위치"에서 이름을 누르면 연결됩니다.' : '설정 → 물품대장 넣기로 물품대장 엑셀을 넣으면 나옵니다.'}</p>`}`;
   if (ro()) for (const x of p.querySelectorAll('.f :is(input, select, textarea)' + (role === 'teacher' ? ':not(#i-memo)' + (state.tchName ? ':not(#i-name)' : '') : ''))) x.disabled = true;   /* 교원은 메모, 행정실이 열어 두면 실 이름도(사용자 요청 2026-12-01) */
 }
@@ -2559,6 +2560,7 @@ $('panel').onclick = async e => {
     const pf = [...$('r-ph').files], id = newId(); rqMine.add(id); (r.info.reqs ||= []).push({ id, t, who, d: today(), done: false }); log(`보수요청: ${r.info.name} — ${t}`); reqForm = ''; save(); render(); return phAttach(cur, sel, r.info.reqs.length - 1, pf, id);
   }
   if (d.reqphv != null) return phShow(cur, sel, +d.reqphv); if (d.reqph != null) return phPick(cur, sel, +d.reqph);
+  if (d.itedit != null) { applyRemote(); const r = findSel(); if (r) itOpen(r, d.itedit); return; }   // 물품 고치기(사용자 요청 2026-12-02) — 교원도
   if (ro() && d.itadd == null && d.itdel == null) return;   // 아래는 행정실만(진행 메모·완료·하자보증·냉난방기) — 물품 추가·지움은 교원도
   if (d.reqmdel != null) { applyRemote(); if (!findSel()) return; const [n, k] = d.reqmdel.split(':'); return reqMemo(cur, sel, +n, +k); }
   if (d.reqmemo != null) { applyRemote(); if (!findSel()) return; return reqMemo(cur, sel, +d.reqmemo); }
@@ -2568,12 +2570,7 @@ $('panel').onclick = async e => {
   if (d.acadd == null && d.acdel == null && d.itadd == null && d.itdel == null) return;
   applyRemote(); const r = findSel(); if (!r) return;
   if (d.itdel != null) { if (!await ask(`이 실의 "${d.itdel}"을(를) 물품 목록에서 지웁니다. 계속할까요?`)) return; setItemQty(r, d.itdel, 0); save(); return render(); }
-  if (d.itadd != null) {
-    itFor = cur + ':' + r.key; $('itWhere').textContent = `${state.floors[cur].bld} ${state.floors[cur].name} · ${r.info.name}`;
-    for (const k of ['n', 'c', 's']) $('it-' + k).value = ''; $('it-q').value = 1;
-    $('it-names').innerHTML = [...new Set(state.items.map(it => it.n))].sort((a, b) => a.localeCompare(b, 'ko')).slice(0, 500).map(n => `<option value="${esc(n)}">`).join('');
-    $('itDlg').returnValue = ''; $('itDlg').showModal(); $('it-n').focus(); return;
-  }
+  if (d.itadd != null) return itOpen(r);
   if (ro()) return;
   if (d.acadd != null) r.info.acs.push({ t: '', y: '', m: '' }); else r.info.acs.splice(+d.acdel, 1);
   r.info.acN = r.info.acs.length; save(); render();
@@ -2832,9 +2829,30 @@ $('acTot').addEventListener('click', e => {
 // 물품 추가 창(사용자 요청 2026-11-30: 팝업으로, 조달코드는 비워도 됨)
 let itFor = '';
 $('it-n').onchange = () => { const v = $('it-n').value.trim(), hit = v && state.items.find(it => it.n === v && it.c); if (hit && !$('it-c').value.trim()) $('it-c').value = hit.c; };   // 대장에 있는 이름이면 그 조달코드를 채워 준다
-$('itDlg').onclose = () => { if ($('itDlg').returnValue !== 'ok') return; const fi = itFor.slice(0, itFor.indexOf(':')), key = itFor.slice(itFor.indexOf(':') + 1);   // 실 키에도 ':'가 들어 있다
-  const name = $('it-n').value.trim(), n = Math.round(+$('it-q').value); if (!name || !(n > 0)) return alert('물품명과 수량(1 이상)을 넣어 주세요.');
-  applyRemote(); const r = findSel(); if (+fi !== cur || !r || r.key !== key) return; addItem(r, name, n, $('it-c').value.trim(), $('it-s').value.trim()); save(); render(); };
+// 물품 창: 추가(이름 없이 열기) / 고치기(품명을 누르면 — 사용자 요청 2026-12-02). 고칠 때 같은 이름으로 여러 줄(조달코드·규격이 다른)이 있으면
+// 이름은 모두 바꾸고, 조달코드·규격은 창에서 바꾼 경우에만 모두 그 값으로, 수량은 합계로 맞춘다. 수량을 0으로 하면 묻고 지운다.
+let itEdit = null;
+function itOpen(r, name) {
+  itFor = cur + ':' + r.key; $('itWhere').textContent = `${state.floors[cur].bld} ${state.floors[cur].name} · ${r.info.name}`;
+  const rows = name != null ? roomItems(r, name) : [], uniq = k => [...new Set(rows.map(it => it[k] || '').filter(Boolean))].join(', ');
+  itEdit = name != null && rows.length ? { name, c: uniq('c'), s: uniq('s') } : null;
+  $('itTitle').textContent = itEdit ? '물품 고치기' : '물품 추가'; $('itOk').textContent = itEdit ? '저장' : '추가';
+  $('it-n').value = itEdit ? name : ''; $('it-c').value = itEdit ? itEdit.c : ''; $('it-s').value = itEdit ? itEdit.s : ''; $('it-q').value = itEdit ? rows.reduce((a, it) => a + (+it.q || 1), 0) : 1;
+  $('it-q').min = itEdit ? 0 : 1;
+  $('it-names').innerHTML = [...new Set(state.items.map(it => it.n))].sort((a, b) => a.localeCompare(b, 'ko')).slice(0, 500).map(n => `<option value="${esc(n)}">`).join('');
+  $('itDlg').returnValue = ''; $('itDlg').showModal(); $('it-n').focus();
+}
+$('itDlg').onclose = async () => { if ($('itDlg').returnValue !== 'ok') return; const fi = itFor.slice(0, itFor.indexOf(':')), key = itFor.slice(itFor.indexOf(':') + 1);   // 실 키에도 ':'가 들어 있다
+  const name = $('it-n').value.trim(), n = Math.round(+$('it-q').value), c = $('it-c').value.trim(), sp = $('it-s').value.trim(), ed = itEdit; itEdit = null;
+  if (!name || !(n > 0 || (ed && n === 0))) return alert('물품명과 수량(1 이상)을 넣어 주세요.');
+  applyRemote(); const r = findSel(); if (+fi !== cur || !r || r.key !== key) return;
+  if (!ed) { addItem(r, name, n, c, sp); save(); return render(); }
+  const rows = roomItems(r, ed.name); if (!rows.length) return alert('창을 연 사이에 이 물품이 바뀌었습니다. 다시 열어 주세요.');
+  if (n === 0) { if (!await ask(`이 실의 "${ed.name}"을(를) 물품 목록에서 지웁니다. 계속할까요?`)) return; setItemQty(r, ed.name, 0); log(`물품 지움: ${r.info.name} — ${ed.name}`); save(); return render(); }
+  setItemQty(r, ed.name, n);   // 수량을 먼저 맞추고(이 물품 줄만), 남은 줄의 이름·코드·규격을 바꾼다 — 이미 같은 이름이 있던 물품의 수량은 건드리지 않게
+  for (const it of roomItems(r, ed.name)) { it.n = name; if (c !== ed.c) it.c = c; if (sp !== ed.s) it.s = sp; }
+  const what = [name !== ed.name && `${ed.name} → ${name}`, c !== ed.c && `조달 ${c || '(비움)'}`, sp !== ed.s && `규격 ${sp || '(비움)'}`].filter(Boolean).join(', ');
+  if (what) log(`물품 고침: ${r.info.name} — ${what}`); save(); render(); };
 
 // 자체 점검: 벽을 허물었다 다시 세워도 면적 합과 실 수가 그대로여야 한다
 (function selfCheck() {
