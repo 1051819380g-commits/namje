@@ -307,6 +307,7 @@
   .ccv path.fan, .ccv circle.fan, .ccv polygon.fan { fill-opacity:.18; stroke-opacity:.55; stroke-width:.08; pointer-events:none; }
   #itDlg .it-mqw { display:flex; align-items:center; gap:8px; } #itDlg .it-mqw[hidden] { display:none; } #itDlg #it-mq { width:90px; }
   #itDlg .it-mv { display:flex; gap:6px; min-width:0; } #itDlg .it-mv select { flex:1; min-width:0; } #itDlg .it-mv #it-mb { flex:1.6; } #itDlg .it-mv.moved select { border-color:#e08a00; background:#fff7e6; }
+  #panel .its small.itmm { display:block; color:#7a5a00; white-space:pre-wrap; margin-top:1px; }
   #panel .its td.it-ed { cursor:pointer; } #panel .its td.it-ed:hover { color:#1b4f9c; text-decoration:underline; text-underline-offset:3px; } #panel .its td.it-ed small { pointer-events:none; }
   .ccv .cam { cursor:default; } #plan.ccedit .ccv .cam { cursor:move; touch-action:none; } .set-box #tchNameBtn.on, .set-box #pushBtn.on { color:#1b4f9c; font-weight:700; background:#eef4ff; } .set-box #ccEditBtn.on { color:#b4401a; font-weight:700; background:#fff4f2; } .ccv .hitc { fill:transparent; stroke:none; pointer-events:none; } #plan.ccedit .ccv .hitc { pointer-events:all; } .ccv .hitc[data-cch] { cursor:grab; touch-action:none; }   /* 손가락으로도 잡히게 눈에 안 보이는 넓은 자리 */ .ccv .ccH { fill:#fff; stroke-width:.18; cursor:grab; touch-action:none; } .ccv .ccH:hover, .ccv.on .ccH { stroke-width:.26; } #ccDlg .cc-tip { margin:8px 0 0; font-size:12px; } .ccv .cam circle { stroke:#fff; stroke-width:.14; } .ccv .cam path { fill:#fff; pointer-events:none; }
   .ccv.on path.fan, .ccv.on circle.fan { fill-opacity:.3; stroke-opacity:1; stroke-width:.14; } .ccv.on .cam circle { stroke:#16212e; stroke-width:.2; }
@@ -638,6 +639,7 @@
     <label for="it-n">물품명</label><input id="it-n" list="it-names" autocomplete="off" placeholder="예: 전자칠판, 책상">
     <label for="it-c">조달코드</label><input id="it-c" inputmode="numeric" autocomplete="off" placeholder="물품목록번호 — 모르면 비워 두세요">
     <label for="it-s">규격</label><input id="it-s" autocomplete="off" placeholder="(선택) 모델명·크기">
+    <label for="it-mm">메모</label><textarea id="it-mm" rows="2" placeholder="(선택) 예: 리모컨 행정실 보관, 2025년 수리함"></textarea>
     <label for="it-q">수량</label><input id="it-q" type="number" min="1" value="1">
     <label for="it-mb" class="it-mvl">위치</label><div class="it-mv"><select id="it-mb" aria-label="건물"></select><select id="it-mf" aria-label="층"></select><select id="it-mr" aria-label="실"></select></div>
     <label for="it-mq" class="it-mql" hidden>옮길 수량</label><div class="it-mqw" hidden><input id="it-mq" type="number" min="1" value="1"> <small class="hint" id="it-mqh"></small></div>
@@ -1460,7 +1462,7 @@ function renderPanel() {
   const i = r.info, its = itemsFor(i, itemIndex(), state.floors[cur]), grp = new Map();
   const reqs = i.reqs || [], openN = reqs.filter(q => !q.done).length, rk = cur + ':' + r.key, F = state.floors[cur];
   const ws = wkAll().filter(x => x.key ? x.fi === cur && x.key === r.key : x.w.b === F.bld && (!x.w.fl || x.w.fl === F.name));   // 이 실 + 이 층 전체 + 이 건물 전체
-  const cds = new Map(), sps = new Map(); for (const it of its) { grp.set(it.n, (grp.get(it.n) || 0) + (+it.q || 1)); if (it.c) (cds.get(it.n) || cds.set(it.n, new Set()).get(it.n)).add(it.c); if (it.s) (sps.get(it.n) || sps.set(it.n, new Set()).get(it.n)).add(it.s); }
+  const cds = new Map(), sps = new Map(), mms = new Map(); for (const it of its) { if (it.mm) (mms.get(it.n) || mms.set(it.n, new Set()).get(it.n)).add(it.mm); grp.set(it.n, (grp.get(it.n) || 0) + (+it.q || 1)); if (it.c) (cds.get(it.n) || cds.set(it.n, new Set()).get(it.n)).add(it.c); if (it.s) (sps.get(it.n) || sps.set(it.n, new Set()).get(it.n)).add(it.s); }
   p.innerHTML = `<button class="p-close" data-close aria-label="닫기" title="닫기 (Esc)">×</button><div class="p-eyebrow">${esc(state.floors[cur].bld)} ${esc(state.floors[cur].name)}</div>
   <div class="p-name">${esc(i.name)}<button type="button" class="req-btn" data-reqadd title="이 실의 보수요청 적기">🚨 보수요청${openN ? ' ' + openN : ''}</button><button type="button" class="req-btn sc-btn" data-scadd title="이 실의 사용일정 적기">📅 사용일정${scUp(i) ? ' ' + scUp(i) : ''}</button></div>
   <div class="p-area"><b>${fmt(r.area)}㎡</b><span>${r.units ? unitLabel(r.units) + ' · ' : ''}${i.area !== '' ? `직접 입력 (계산값 ${fmt(r.calc)}㎡)` : '자동 계산'}</span></div>
@@ -1479,7 +1481,7 @@ function renderPanel() {
   <div class="fsec wk-sec${fz('wk')}"><h2 class="it-head wk-head" data-fold="wk"><span>공사·하자보증 ${ws.length ? ws.length + '건' : ''}</span><button type="button" data-wkadd>+ 공사·물품 추가</button></h2>
   <div class="fbody">${ws.length ? ws.sort(wkSort).map(wkHtml).join('') : ''}</div></div>
   <div class="fsec${fz('it')}"><h2 class="it-head" data-fold="it"><span>보유 물품 ${its.length ? `${grp.size}종 ${[...grp.values()].reduce((a, b) => a + b, 0)}점` : ''}</span><button type="button" data-itadd>+ 물품 추가</button></h2>
-  <div class="fbody">${its.length ? `<table class="its"><tr><th>품명</th><th class="n">수량</th><th></th></tr>${[...grp].sort((a, b) => a[0].localeCompare(b[0], 'ko')).map(([n, q]) => `<tr><td style="white-space:normal" class="it-ed" data-itedit="${esc(n)}" title="눌러서 이름·조달코드·규격·수량 고치기">${esc(n)}${sps.has(n) ? `<small class="itc">${[...sps.get(n)].map(esc).join(', ')}</small>` : ''}${cds.has(n) ? `<small class="itc">조달 ${[...cds.get(n)].map(esc).join(', ')}</small>` : ''}</td><td class="n"><input type="number" min="0" value="${q}" data-itq="${esc(n)}" aria-label="${esc(n)} 수량"></td><td><button type="button" data-itdel="${esc(n)}" aria-label="${esc(n)} 지우기" title="지우기">×</button></td></tr>`).join('')}</table>`
+  <div class="fbody">${its.length ? `<table class="its"><tr><th>품명</th><th class="n">수량</th><th></th></tr>${[...grp].sort((a, b) => a[0].localeCompare(b[0], 'ko')).map(([n, q]) => `<tr><td style="white-space:normal" class="it-ed" data-itedit="${esc(n)}" title="눌러서 이름·조달코드·규격·수량 고치기">${esc(n)}${sps.has(n) ? `<small class="itc">${[...sps.get(n)].map(esc).join(', ')}</small>` : ''}${cds.has(n) ? `<small class="itc">조달 ${[...cds.get(n)].map(esc).join(', ')}</small>` : ''}${mms.has(n) ? `<small class="itmm">📝 ${[...mms.get(n)].map(esc).join(' / ')}</small>` : ''}</td><td class="n"><input type="number" min="0" value="${q}" data-itq="${esc(n)}" aria-label="${esc(n)} 수량"></td><td><button type="button" data-itdel="${esc(n)}" aria-label="${esc(n)} 지우기" title="지우기">×</button></td></tr>`).join('')}</table>`
     : `<p class="hint">${state.items.length ? '연결된 물품이 없습니다. 설정 → "연결 안 된 물품 위치"에서 이름을 누르면 연결됩니다.' : '설정 → 물품대장 넣기로 물품대장 엑셀을 넣으면 나옵니다.'}</p>`}</div></div>`;
   if (ro()) for (const x of p.querySelectorAll('.f :is(input, select, textarea)' + (role === 'teacher' ? ':not(#i-memo)' + (state.tchName ? ':not(#i-name)' : '') : ''))) x.disabled = true;   /* 교원은 메모, 행정실이 열어 두면 실 이름도(사용자 요청 2026-12-01) */
 }
@@ -2660,8 +2662,8 @@ $('csvBtn').onclick = () => exportCsv();
 // 물품 목록 엑셀(사용자 요청 2026-12-03): 물품 한 줄씩. '배치도 위치'는 지금 연결된 실(옮긴 곳), '물품대장 설치장소'는 처음 대장에 적힌 곳(옮겼으면 o)
 $('itemXls').onclick = () => { if (ro()) return; if (!state.items.length) return alert('넣은 물품이 없습니다.');
   const idx = itemIndex(), at = new Map(); for (const f of state.floors) for (const r of roomsOf(f)) for (const it of itemsFor(r.info, idx, f)) if (!at.has(it)) at.set(it, [f, r]);
-  const rows = [['건물', '층', '실(배치도)', '품명', '규격', '조달코드', '수량', '취득일', '물품대장 설치장소', '배치도에서']].concat(state.items.map(it => { const w = at.get(it);
-    return [w ? w[0].bld : '', w ? w[0].name : '', w ? w[1].info.name : '(실과 연결 안 됨)', it.n, it.s, it.c, +it.q || 1, it.d, it.m ? '' : (it.o || it.loc), it.m ? '추가' : it.o && it.o !== it.loc ? '옮김' : '']; })
+  const rows = [['건물', '층', '실(배치도)', '품명', '규격', '조달코드', '수량', '취득일', '물품대장 설치장소', '배치도에서', '메모']].concat(state.items.map(it => { const w = at.get(it);
+    return [w ? w[0].bld : '', w ? w[0].name : '', w ? w[1].info.name : '(실과 연결 안 됨)', it.n, it.s, it.c, +it.q || 1, it.d, it.m ? '' : (it.o || it.loc), it.m ? '추가' : it.o && it.o !== it.loc ? '옮김' : '', it.mm || '']; })
     .sort((a, b) => (a[0] + a[1] + a[2]).localeCompare(b[0] + b[1] + b[2], 'ko', { numeric: true }) || a[3].localeCompare(b[3], 'ko')));
   csvSave(`물품목록_${today()}.csv`, rows); $('setMenu').open = false; };
 $('tchNameBtn').onclick = () => { if (ro()) return; applyRemote(); state.tchName = !state.tchName; log(`교원 실 이름 수정 ${state.tchName ? '켬' : '끔'}`); save(); render(); };
@@ -2769,10 +2771,13 @@ $('mapDlg').onclose = async () => { if (ro()) return; if ($('mapDlg').returnValu
       if (part === q) { it.loc = mvd.loc; it.o = mvd.o; } else { it.q = q - part; fresh.push({ ...it, q: part, loc: mvd.loc, o: mvd.o }); }
       k -= part; back += part; }
     if (k > 0) miss.push(`${mvd.n} ${k}점(→ ${mvd.loc})`); }
+  // 물품 메모는 물품대장에 없으니, 같은 물품(품명·조달코드·물품대장 설치장소)을 찾아 새 대장 줄에 옮겨 단다
+  const memo = new Map(); for (const it of state.items) if (it.mm && !it.m) memo.set([it.n, it.c || '', it.o || it.loc].join('|'), it.mm);
+  let mmN = 0; for (const it of fresh) { const v = memo.get([it.n, it.c || '', it.o || it.loc].join('|')); if (v) { it.mm = v; mmN++; } }
   state.items = fresh.concat(keep ? added : []);
   log(`물품대장 넣기: ${n0}건${added.length ? `, 배치도 추가 물품 ${added.length}건 ${keep ? '남김' : '버림'}` : ''}${back ? `, 옮긴 물품 ${back}점 다시 옮김` : ''}`);
   pending = null; save(); render();
-  alert(`물품 ${n0}건을 넣었습니다.` + (added.length ? `\n배치도에서 추가한 물품 ${added.length}건: ${keep ? '남김' : '버림'}` : '') + (back ? `\n배치도에서 옮긴 물품 ${back}점을 새 대장에서도 같은 실로 옮겼습니다.` : '')
+  alert(`물품 ${n0}건을 넣었습니다.` + (added.length ? `\n배치도에서 추가한 물품 ${added.length}건: ${keep ? '남김' : '버림'}` : '') + (back ? `\n배치도에서 옮긴 물품 ${back}점을 새 대장에서도 같은 실로 옮겼습니다.` : '') + (mmN ? `\n물품 메모 ${mmN}건을 새 대장에도 옮겨 달았습니다.` : '')
     + (miss.length ? `\n\n새 대장에서 찾지 못해 옮기지 못한 물품(이미 K-에듀파인에서 위치를 바꿨거나 없어진 물품):\n· ${miss.slice(0, 10).join('\n· ')}${miss.length > 10 ? `\n… 외 ${miss.length - 10}건` : ''}` : '')); };
 // ── CCTV(사용자 요청 2026-11-30): 행정실만. state.cctv = [{id, b 건물, f 층 이름, x, y 층 좌표(m), a 방향(°, 0 = 오른쪽, 시계 방향), w 화각(°), r 거리(m), p 프로그램 0~2, n 이름}]
 // 위치 정보라 공개 사본(open)·교원 사본(pub)에는 넣지 않는다(openJson·pubJson에서 비움). 프로그램 이름은 state.cctvP.
@@ -2909,29 +2914,29 @@ $('it-q').addEventListener('input', () => { const q = Math.max(1, Math.round(+$(
 function itOpen(r, name) {
   itFor = cur + ':' + r.key; $('itWhere').textContent = `${state.floors[cur].bld} ${state.floors[cur].name} · ${r.info.name}`;
   const rows = name != null ? roomItems(r, name) : [], uniq = k => [...new Set(rows.map(it => it[k] || '').filter(Boolean))].join(', ');
-  itEdit = name != null && rows.length ? { name, c: uniq('c'), s: uniq('s') } : null;
+  itEdit = name != null && rows.length ? { name, c: uniq('c'), s: uniq('s'), mm: [...new Set(rows.map(it => it.mm || '').filter(Boolean))].join(' / ') } : null;
   $('itTitle').textContent = itEdit ? '물품 고치기' : '물품 추가'; $('itOk').textContent = itEdit ? '저장' : '추가';
-  $('it-n').value = itEdit ? name : ''; $('it-c').value = itEdit ? itEdit.c : ''; $('it-s').value = itEdit ? itEdit.s : ''; $('it-q').value = itEdit ? rows.reduce((a, it) => a + (+it.q || 1), 0) : 1;
+  $('it-n').value = itEdit ? name : ''; $('it-c').value = itEdit ? itEdit.c : ''; $('it-s').value = itEdit ? itEdit.s : ''; $('it-mm').value = itEdit ? itEdit.mm : ''; $('it-q').value = itEdit ? rows.reduce((a, it) => a + (+it.q || 1), 0) : 1;
   $('it-q').min = itEdit ? 0 : 1; for (const x of document.querySelectorAll('#itDlg .it-mvl, #itDlg .it-mv')) x.hidden = !itEdit; for (const x of document.querySelectorAll('#itDlg .it-mql, #itDlg .it-mqw')) x.hidden = true; if (itEdit) { fillItMove(); $('it-mq').value = $('it-q').value; }
   $('it-names').innerHTML = [...new Set(state.items.map(it => it.n))].sort((a, b) => a.localeCompare(b, 'ko')).slice(0, 500).map(n => `<option value="${esc(n)}">`).join('');
   $('itDlg').returnValue = ''; $('itDlg').showModal(); $('it-n').focus();
 }
 $('itDlg').onclose = async () => { if ($('itDlg').returnValue !== 'ok') return; const fi = itFor.slice(0, itFor.indexOf(':')), key = itFor.slice(itFor.indexOf(':') + 1);   // 실 키에도 ':'가 들어 있다
-  const name = $('it-n').value.trim(), n = Math.round(+$('it-q').value), c = $('it-c').value.trim(), sp = $('it-s').value.trim(), ed = itEdit, mf = +$('it-mf').value, mk = $('it-mr').value, mq = Math.round(+$('it-mq').value); itEdit = null;
+  const name = $('it-n').value.trim(), n = Math.round(+$('it-q').value), c = $('it-c').value.trim(), sp = $('it-s').value.trim(), mm = $('it-mm').value.trim(), ed = itEdit, mf = +$('it-mf').value, mk = $('it-mr').value, mq = Math.round(+$('it-mq').value); itEdit = null;
   if (!name || !(n > 0 || (ed && n === 0))) return alert('물품명과 수량(1 이상)을 넣어 주세요.');
   applyRemote(); const r = findSel(); if (+fi !== cur || !r || r.key !== key) return;
-  if (!ed) { addItem(r, name, n, c, sp); save(); return render(); }
+  if (!ed) { addItem(r, name, n, c, sp); if (mm) { const it = roomItems(r, name).filter(x => (x.c || '') === c).at(-1); if (it) it.mm = mm; } save(); return render(); }   // 물품 메모(사용자 요청 2026-12-03): it.mm
   const rows = roomItems(r, ed.name); if (!rows.length) return alert('창을 연 사이에 이 물품이 바뀌었습니다. 다시 열어 주세요.');
   if (n === 0) { if (!await ask(`이 실의 "${ed.name}"을(를) 물품 목록에서 지웁니다. 계속할까요?`)) return; setItemQty(r, ed.name, 0); log(`물품 지움: ${r.info.name} — ${ed.name}`); save(); return render(); }
   setItemQty(r, ed.name, n);   // 수량을 먼저 맞추고(이 물품 줄만), 남은 줄의 이름·코드·규격을 바꾼다 — 이미 같은 이름이 있던 물품의 수량은 건드리지 않게
-  const left = roomItems(r, ed.name); for (const it of left) { it.n = name; if (c !== ed.c) it.c = c; if (sp !== ed.s) it.s = sp; }
+  const left = roomItems(r, ed.name); for (const it of left) { it.n = name; if (c !== ed.c) it.c = c; if (sp !== ed.s) it.s = sp; if (mm !== ed.mm) { if (mm) it.mm = mm; else delete it.mm; } }
   const tf = state.floors[mf], tr = tf && roomsOf(tf).find(x => x.key === mk), moved = tr && (mf !== cur || mk !== r.key);
   let mvN = 0;   // 옮긴 수량. 일부만 옮기면 줄을 나눈다. 물품대장에서 온 물품은 처음 설치장소를 o에 남겨, 물품대장을 새로 넣어도 다시 옮길 수 있게 한다
   if (moved) { let k = Math.min(Math.max(1, mq || n), n), to = itLoc(tf, tr);
     for (const it of [...left]) { if (k <= 0) break; const q = +it.q || 1, part = Math.min(q, k), from = it.m ? undefined : (it.o || it.loc);
       if (part === q) { it.loc = to; if (from) it.o = from; } else { it.q = q - part; state.items.push({ ...it, q: part, loc: to, ...(from ? { o: from } : {}) }); }
       k -= part; mvN += part; } }
-  const what = [name !== ed.name && `${ed.name} → ${name}`, c !== ed.c && `조달 ${c || '(비움)'}`, sp !== ed.s && `규격 ${sp || '(비움)'}`, moved && `${mvN}점을 ${tf.bld} ${tf.name} ${tr.info.name}(으)로 옮김${mvN < n ? ` (${n - mvN}점은 남김)` : ''}`].filter(Boolean).join(', ');
+  const what = [name !== ed.name && `${ed.name} → ${name}`, c !== ed.c && `조달 ${c || '(비움)'}`, sp !== ed.s && `규격 ${sp || '(비움)'}`, mm !== ed.mm && `메모 ${mm || '(비움)'}`, moved && `${mvN}점을 ${tf.bld} ${tf.name} ${tr.info.name}(으)로 옮김${mvN < n ? ` (${n - mvN}점은 남김)` : ''}`].filter(Boolean).join(', ');
   if (what) log(`물품 고침: ${r.info.name} — ${what}`); save(); render(); };
 
 // 자체 점검: 벽을 허물었다 다시 세워도 면적 합과 실 수가 그대로여야 한다
