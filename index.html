@@ -2047,6 +2047,15 @@ function reloadCheck() {
   const go = () => { if (Date.now() < until && (typing() || document.querySelector('dialog[open]') || pushing || pushT)) { reloadT = setTimeout(go, 2000); return; } location.reload(); };
   reloadT = setTimeout(go, 1500);
 }
+// 휴대폰에서 배치도를 뒤로 보냈다가 다시 열 때(앱 전환, 화면 꺼짐): 크롬은 숨은 화면을 멈추기도 해서(Page Lifecycle의 frozen) 그동안 온 요청을 못 받았을 수 있다.
+// 5초 넘게 숨어 있었으면 본 자료를 한 번 직접 읽어 새로고침 요청이 있었는지 본다(2026-12-03).
+let hiddenAt = 0;
+document.addEventListener('visibilitychange', async () => {
+  if (document.hidden) { hiddenAt = Date.now(); return; }
+  if (!hiddenAt || Date.now() - hiddenAt < 5000 || role !== 'admin' || !DB || !pw) return; hiddenAt = 0;
+  try { const m = await (await fetch(`${DB}/sec/${pw}.json`)).json(), t = m && m.s ? +JSON.parse(m.s).reloadAt || 0 : 0;
+    if (t > bootT && t !== reloadMine && !reloadT) { state.reloadAt = t; reloadCheck(); } } catch (e) {}
+});
 const typing = () => $('panel').contains(document.activeElement) && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
 // 암호 입력: 누를 때마다 묻고, 마지막에 넣은 암호의 권한으로 쓴다. 비워서 확인하면 암호를 지우고 기본 도면으로 돌아간다.
 function askPw() {
