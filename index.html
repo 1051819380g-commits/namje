@@ -704,7 +704,7 @@ const rot = deg => { const r = deg * Math.PI / 180, c = Math.cos(r), s = Math.si
 const rL = rot(-15), rR = rot(15);
 // ══ 남제 도면 자료 ══ 여기부터 defaults0까지(TF·건물 이름·mainFloor…·GATES·SITE·migrate)는 남제학원 도면이다. 다른 학교는 이 부분 대신 자기 도면 자료를 쓴다(타교용 2단계: 도면 그리기 도구).
 const TF = { '': p => p, B: p => [124.6 - p[0], -14 - p[1]], // B = 본관: 엑셀 배치도(2024)와 같은 방향이 되게 180° 돌림
-  M: p => [90.5 - p[0], -9.9 - p[1]],                          // M = 중학교 구관: 180° 돌림(사용자 요청)
+  M: p => [90.5 - p[0], -9.9 - p[1]],                          // M = 중학교 구관을 180° 돌려 그리던 것(v8~v18). v19부터 다시 원래 방향('')이라 예전 자료 옮기기에만 쓴다
   L: p => { const q = rL(p); return [q[0] - 4, q[1]]; }, R: p => { const q = rR(p); return [q[0] + 4, q[1]]; } };
 const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 const shoelace = pts => Math.abs(pts.reduce((a, p, i) => { const q = pts[(i + 1) % pts.length]; return a + p[0] * q[1] - q[0] * p[1]; }, 0)) / 2;
@@ -809,10 +809,10 @@ function hallFloors() {
 const MS1 = '중학교 구관', MS2 = '중학교 본관';
 function middleFloors() {
   const mk = mkRoom;
-  const old = (name, L, R, mid, wc) => ({ bld: MS1, name, strips: [strip('M', 4.3, 2.25, 7.2, 16, L), strip('M', 53.8, 2.25, 7.2, 14, [...R, [14, '계단실#3']])], fixed: [
+  const old = (name, L, R, mid, wc) => ({ bld: MS1, name, strips: [strip('', 4.3, 2.25, 7.2, 16, L), strip('', 53.8, 2.25, 7.2, 14, [...R, [14, '계단실#3']])], fixed: [
     mk('st1', '계단실#1', [0.7, -7.2, 4.3, 0], '공용'), mk('cor', '복도', [4.3, 0, 85.3, 2.7], '공용'),
     mk('st2', '계단실#2', [40.3, -12.6, 44.8, -2.7], '공용'), mk('mid', mid, [44.8, -9.9, 53.8, -2.7], guessUse(mid)), mk('hall', '가운데 복도', [40.3, -2.7, 53.8, 0], '공용'),
-    mk('wc', wc, [85.3, -7.2, 89.8, 2.7], /WC|화장실/.test(wc) ? '화장실' : '창고')].map(x => (x.tf = 'M', x)) });
+    mk('wc', wc, [85.3, -7.2, 89.8, 2.7], /WC|화장실/.test(wc) ? '화장실' : '창고')] });   // 구관 방향: v8에 180° 돌렸다가 v19에 원래대로(사용자 요청 2026-12-03)
   // 본관은 교장실 6m·평가관리실 3m처럼 1.5m 단위로 나뉘어 있어 칸을 1.5m로 잡는다(교실 1실 = 6칸 = 9m)
   const main = (name, list, acs) => { const st = Object.assign(strip('', 0, 1.5, 7.5, 27, [...list, [27, '계단실']]), { per: 6 });
     for (const r of Object.values(st.rooms)) if (acs[r.name]) { r.acs = acList(acs[r.name], '천장형', ''); r.acN = r.acs.length; }
@@ -856,12 +856,12 @@ const DOORS = {
   [HS1]: [['', 0, 0, 0, -1], ['', 0, -17.84, 0, 1], ['L', -34, 0, 0, -1], ['L', -34, -10.7, 0, 1], ['R', 34, 0, 0, -1]],   // 현관(가운데 앞), 가운데 뒤, 왼쪽 계단실 앞·뒤(그림에서 아래·위), 오른쪽 계단실 아래쪽 — 계단실 문은 사용자 확인(2026-11-25)
   [HS2]: [['B', 63.85, -9.9, 0, 1], ['B', 63.85, 0, 0, -1], ['B', 5.4, -9.9, 0, 1], ['B', 119.2, -9.9, 0, 1]],             // 가운데 현관, 현관 뒤쪽(가운데 계단실 반대편 — 사용자 확인), 양 끝 계단 옆
   [GYM]: [['', 15.1, 8.5, 1, 0]], [LIB]: [['', 7.4, 23.1, -1, 0]],                                                       // 강당 HALL, 도서관동 로비
-  [MS1]: [['M', 42, 2.7, 0, -1], ['M', 4.3, 1.35, 1, 0], ['M', 42.55, -12.6, 0, 1], ['M', 83.05, -7.2, 0, 1, '운동장(중학교)']],             // 가운데 현관, 왼쪽 복도 끝, 계단실#2 뒤, 계단실#3 뒤
+  [MS1]: [['', 42, 2.7, 0, -1], ['', 4.3, 1.35, 1, 0], ['', 42.55, -12.6, 0, 1], ['', 83.05, -7.2, 0, 1, '운동장(중학교)']],             // 가운데 현관, 왼쪽 복도 끝, 계단실#2 뒤, 계단실#3 뒤
   [MS2]: [['', 15.75, 0, 0, -1], ['', 28.8, -11.7, 1, 0, '운동장(고등학교)'], ['', 40.5, -8.85, -1, 0, '', '2층']],   // 2층 복도 동쪽 끝 출입문 — 사용자 확인(2026-11-27)
   //                                                             // 홀, 창고·연결복도의 교장실 쪽(왼쪽) 벽 — 사용자 확인(2026-11-26)
 };
 const doorsOf = f => (DOORS[f.bld] || []).filter(d => (d[6] || '1층') === f.name);   // 그 층에 있는 건물 출입구
-const SITE = { [HS1]: [.9659, .2588, -.2588, .9659, -125.09, -159.01], [HS2]: [0, -1, 1, 0, -175.81, -55.86], [GYM]: [1, 0, 0, 1, -280.88, -77.14], [LIB]: [1, 0, 0, 1, -280.88, -77.14], [MS1]: [1, 0, 0, 1, -280.23, -160.01], [MS2]: [0, 1, -1, 0, -210.69, -218.84],
+const SITE = { [HS1]: [.9659, .2588, -.2588, .9659, -125.09, -159.01], [HS2]: [0, -1, 1, 0, -175.81, -55.86], [GYM]: [1, 0, 0, 1, -280.88, -77.14], [LIB]: [1, 0, 0, 1, -280.88, -77.14], [MS1]: [-1, 0, 0, -1, -189.73, -169.91], [MS2]: [0, 1, -1, 0, -210.69, -218.84],
   [B6]: [1, 0, 0, 1, -167.75, -188.32],   // 배치도 값(-166.45)에서 1.3m 옆으로 옮김: 도구의 신관 가운데 뒤쪽 실(화장실 자리)이 배치도 테두리보다 넓게 그려져 6호동과 1m쯤 겹쳤다
   [B5]: [.861, .508, -.508, .861, -108.91, -165.32], [B8]: [1, 0, 0, 1, -296.99, -152.62] };   // 부속 건물: 6호동은 신관 아래, 5호동은 신관 왼쪽 날개 바깥(30° 기울어 있음), 8호동은 테니스장 옆
 const ST = '계단실';
@@ -904,7 +904,9 @@ function migrate(s) {
     walk(s.floors); s.v = 15; }
   if (s.v < 17) { nameStairs(s.floors); s.v = 17; }
   if (s.v < 18) { const f4 = s.floors.find(x => x.bld === LIB && x.name === '4층'), i = f4 ? f4.fixed.findIndex(x => x.id === 'guest') : -1;   // v18: 도서관동 4층 뒤쪽 실을 네 칸으로(벽은 터 둔다)
-    if (i >= 0) { f4.fixed.splice(i, 1, ...lib4Cells(f4.fixed[i].info)); lib4Open(s.floors); } s.v = 18; }   // v16: 계단실 이름을 방위로, v17: 복도도(신관)
+    if (i >= 0) { f4.fixed.splice(i, 1, ...lib4Cells(f4.fixed[i].info)); lib4Open(s.floors); } s.v = 18; }
+  if (s.v < 19) { for (const f of s.floors) if (f.bld === MS1) for (const x of [...(f.strips || []), ...(f.fixed || [])]) if (x.tf === 'M') x.tf = '';   // v19: 중학교 구관을 다시 180° 돌려 원래 방향으로(사용자 요청 2026-12-03)
+    for (const c of s.cctv || []) if (c.b === MS1) { c.x = 90.5 - c.x; c.y = -9.9 - c.y; c.a = ((+c.a || 0) + 180) % 360; } s.v = 19; }   // 구관 CCTV도 같이 돌린다   // v16: 계단실 이름을 방위로, v17: 복도도(신관)
   // 냉난방기: 예전의 '종류·대수·연도 한 줄'을 한 대씩의 목록(acs: [{t 종류, y 연도, m 모델}])으로 옮긴다. acN은 대수(= acs 길이)로 계속 둔다.
   for (const f of s.floors) for (const i of [...(f.strips || []).flatMap(x => Object.values(x.rooms)), ...(f.fixed || []).map(x => x.info)]) {
     i.acs ||= Array.from({ length: +i.acN || 0 }, () => ({ t: i.acType || '', y: i.acYear || '', m: '' }));
@@ -928,7 +930,7 @@ function nameStairs(floors) {
     const cors = rs.filter(r => r.info.name === '복도'); if (cors.length > 1) for (const r of cors) r.info.name = side(r) + '복도'; }
   return floors;
 }
-function defaults() { const s = defaults0(); nameStairs(s.floors); lib4Open(s.floors); for (const f of s.floors) for (const r of roomsOf(f)) r.info.memo = ''; s.v = 18; return s; }   // 기본 도면에 넣어 두었던 확인용 메모는 비운다(사용자 요청 2026-11-29)
+function defaults() { const s = defaults0(); nameStairs(s.floors); lib4Open(s.floors); for (const f of s.floors) for (const r of roomsOf(f)) r.info.memo = ''; s.v = 19; return s; }   // 기본 도면에 넣어 두었던 확인용 메모는 비운다(사용자 요청 2026-11-29)
 const lib4Open = floors => { const f4 = floors.find(x => x.bld === LIB && x.name === '4층'); if (f4 && f4.fixed.some(x => x.id === 'g1')) f4.open = [...new Set([...(f4.open || []), ...LIB4_OPEN])]; };
 function defaults0() {
   return { v: 15, items: [], log: [], floors: [
@@ -2959,11 +2961,11 @@ $('itDlg').onclose = async () => { if ($('itDlg').returnValue !== 'ok') return; 
     console.assert(Object.values(SITE).every(M => Math.abs(M[0] * M[3] - M[1] * M[2] - 1) < 1e-3) && Math.hypot(a[0] - b[0], a[1] - b[1]) > 5 && Math.hypot(a[0] - b[0], a[1] - b[1]) < 40, '건물 대지 위치가 이상함'); }
   { const m1 = fl(MS1, '1층'), m2 = fl(MS2, '1층'), r2 = roomsOf(m2), by = (f, n) => roomsOf(f).find(r => r.info.name === n);
     console.assert(d.floors.filter(x => x.bld === MS1).length === 3 && d.floors.filter(x => x.bld === MS2).length === 4 && Math.abs(by(m1, '컴퓨터실').area - 64.8) < 1e-9 && Math.abs(by(m2, '교장실').area - 45) < 1e-9
-      && by(m2, '교무실').units === 2 && by(m2, '교무실').info.acN === 3 && Math.abs(r2.filter(r => r.key[0] === 's').reduce((a, r) => a + r.area, 0) - 40.5 * 7.5) < 1e-9 && migrate({ v: 5, floors: [] }).floors.filter(x => x.bld === MS1 || x.bld === MS2).length === 7, '중학교 추가 실패'); }
+      && by(m2, '교무실').units === 8 && by(m2, '교무실').info.acN === 3 && Math.abs(r2.filter(r => r.key[0] === 's').reduce((a, r) => a + r.area, 0) - 40.5 * 7.5) < 1e-9 && migrate({ v: 5, floors: [] }).floors.filter(x => x.bld === MS1 || x.bld === MS2).length === 7, '중학교 추가 실패'); }
   { const sq = fitBox([rect(0, 0, 4, 2)], [2, 1], 4), L = fitBox([rect(0, 0, 1, 5), rect(1, 4, 6, 5)], centroid([rect(0, 0, 1, 5), rect(1, 4, 6, 5)]), 6);
     console.assert(Math.abs(sq.w - 4) < 1e-9 && Math.abs(sq.h - 2) < 1e-9 && textW('가a1') === 2.24 && spans([rect(0, 0, 1, 1), rect(1, 0, 2, 1)], .5, 0).length === 1 && L.w <= 6 && L.h <= 5 && L.w > 0.5, '글자 자리 재기 실패'); }
   { const m1 = fl(MS1, '1층'), rs = roomsOf(m1), x = n => Math.min(...rs.find(r => r.info.name === n).pts.map(q => q[0])), L = [{ x: 0, y: 0, w: 10 }, { x: 5, y: 1, w: 10 }, { x: 40, y: 0, w: 5 }]; spread(L, 4);
-    console.assert(x('과학실') < x('컴퓨터실') && fixedWalls(m1).some(w => w.id === 'st2|s0b') && Math.abs(L[1].y - L[0].y) >= 4 - 1e-9 && L[2].y === 0 && migrate({ v: 7, floors: [{ bld: MS1, name: '1층', strips: [{ tf: '', rooms: {} }], fixed: [] }] }).floors[0].strips[0].tf === 'M', '중학교 구관 돌리기·이름 벌리기 실패'); }
+    console.assert(x('과학실') > x('컴퓨터실') && fixedWalls(m1).some(w => w.id === 'st2|s0b') && Math.abs(L[1].y - L[0].y) >= 4 - 1e-9 && L[2].y === 0 && migrate({ v: 7, floors: [{ bld: MS1, name: '1층', strips: [{ tf: '', rooms: {} }], fixed: [] }] }).floors[0].strips[0].tf === '' && migrate({ v: 18, floors: [{ bld: MS1, name: '1층', strips: [{ tf: 'M', rooms: {} }], fixed: [] }], cctv: [{ b: MS1, x: 10, y: -2, a: 90 }] }).cctv[0].x === 80.5, '중학교 구관 돌리기·이름 벌리기 실패'); }
   { const old = defaults(); const ob = old.floors.find(x => x.bld === HS1 && x.name === '지하 1층'); ob.fixed = ob.fixed.filter(x => !/^pod|annex/.test(x.id)); old.v = 8;
     const o10 = defaults(), b10 = o10.floors.find(x => x.bld === HS1 && x.name === '지하 1층'); b10.fixed = b10.fixed.filter(x => x.id !== 'annex2'); b10.fixed.find(x => x.id === 'annex').pts = rect(14, 0, 22, 8); b10.fixed.find(x => x.id === 'annex').info.name = '영양사실'; o10.v = 10;
     const m10 = roomsOf(migrate(o10).floors.find(x => x.bld === HS1 && x.name === '지하 1층')).filter(r => /^영양사실/.test(r.info.name));
