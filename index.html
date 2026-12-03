@@ -307,10 +307,11 @@
   .ccv path.fan, .ccv circle.fan, .ccv polygon.fan { fill-opacity:.18; stroke-opacity:.55; stroke-width:.08; pointer-events:none; }
   #itDlg .it-mqw { display:flex; align-items:center; gap:8px; } #itDlg .it-mqw[hidden] { display:none; } #itDlg #it-mq { width:90px; }
   #itDlg .it-mv { display:flex; gap:6px; min-width:0; } #itDlg .it-mv select { flex:1; min-width:0; } #itDlg .it-mv #it-mb { flex:1.6; } #itDlg .it-mv.moved select { border-color:#e08a00; background:#fff7e6; }
-  #panel .its tr.it-ed { cursor:pointer; } #panel .its tr.it-ed:hover td { color:#1b4f9c; background:#f3f7fd; } #panel .its td.n { text-align:center; }
+  #panel .its tr.it-ed { cursor:pointer; } #panel .its tr.it-ed:hover td { color:#1b4f9c; background:#f3f7fd; } #panel table.its th.n, #panel table.its td.n:last-child { width:52px; text-align:center; }   /* 수량 숫자를 '수량' 글자 바로 아래 가운데(2026-12-03) */
   #itViewDlg { width:min(440px, calc(100vw - 32px)); box-sizing:border-box; } #ivBody dl { display:grid; grid-template-columns:auto 1fr; gap:5px 14px; margin:0 0 12px; font-size:14px; }
   #ivBody dt { color:var(--sub); } #ivBody dd { margin:0; white-space:pre-wrap; overflow-wrap:anywhere; } #ivBody .ivrow + .ivrow { border-top:1px dashed var(--line); padding-top:10px; }
   #ivBody .ivtag { display:inline-block; font-size:11px; padding:1px 7px; border-radius:999px; background:#fff3d6; color:#7a5a00; margin-left:6px; }
+  #ivBody input.ivq { width:80px; padding:3px 6px; } #ivBody dt:has(label) { align-self:center; } #ivBody dd:has(.ivq) { display:flex; align-items:center; gap:4px; }
   #itViewDlg .danger-txt { color:#c62828; margin-right:auto; }
   #panel .its small.itmm { display:block; color:#7a5a00; white-space:pre-wrap; margin-top:1px; }
   #panel .its td.it-ed { cursor:pointer; } #panel .its td.it-ed:hover { color:#1b4f9c; text-decoration:underline; text-underline-offset:3px; } #panel .its td.it-ed small { pointer-events:none; }
@@ -2913,9 +2914,17 @@ function itView(r, name) {
   const rows = roomItems(r, name); if (!rows.length) return;
   const F = state.floors[cur], tot = rows.reduce((a, it) => a + (+it.q || 1), 0), row = (k, v) => v ? `<dt>${k}</dt><dd>${esc(v)}</dd>` : '';
   $('ivName').textContent = name; $('ivWhere').textContent = `${F.bld} ${F.name} · ${r.info.name} · 모두 ${tot}점`;
-  $('ivBody').innerHTML = rows.map(it => `<div class="ivrow"><dl>${row('수량', (+it.q || 1) + '점')}${row('규격', it.s)}${row('조달코드', it.c)}${row('취득일', it.d)}
+  $('ivBody').innerHTML = rows.map((it, k) => `<div class="ivrow"><dl><dt><label for="ivq${k}">수량</label></dt><dd><input type="number" min="0" id="ivq${k}" data-ivq="${k}" value="${+it.q || 1}" class="ivq"> 점</dd>${row('규격', it.s)}${row('조달코드', it.c)}${row('취득일', it.d)}
     ${it.m ? '<dt>출처</dt><dd>배치도에서 직접 추가<span class="ivtag">추가</span></dd>' : row('물품대장 설치장소', it.o || it.loc)}${!it.m && it.o && it.o !== it.loc ? '<dt>지금 위치</dt><dd>배치도에서 이 실로 옮김<span class="ivtag">옮김</span></dd>' : ''}
     ${row('메모', it.mm)}</dl></div>`).join('');
+  // 수량은 여기서 바로 바꾼다(사용자 요청 2026-12-03). 0으로 하면 그 줄을 지울지 묻는다
+  $('ivBody').onchange = async e => { const k = e.target.dataset.ivq; if (k == null) return; const it = rows[+k], q = Math.round(+e.target.value);
+    if (!(q >= 0) || !state.items.includes(it)) { e.target.value = +it.q || 1; return; }
+    if (q === (+it.q || 1)) return;
+    if (q === 0) { if (!await ask(`"${name}"${rows.length > 1 ? `(${it.c ? '조달 ' + it.c : it.s || k + 1 + '번째 줄'})` : ''}을(를) 이 실의 물품 목록에서 지웁니다. 계속할까요?`)) { e.target.value = +it.q || 1; return; }
+      state.items.splice(state.items.indexOf(it), 1); log(`물품 지움: ${r.info.name} — ${name}`); save(); render(); $('itViewDlg').close(); if (roomItems(r, name).length) itView(r, name); return; }
+    const was = +it.q || 1; it.q = q; log(`물품 수량: ${r.info.name} — ${name} ${was} → ${q}`); save(); render();
+    $('ivWhere').textContent = `${F.bld} ${F.name} · ${r.info.name} · 모두 ${rows.reduce((a, x) => a + (+x.q || 1), 0)}점`; };
   const dlg = $('itViewDlg'); dlg.returnValue = '';
   dlg.onclose = async () => { const v = dlg.returnValue; applyRemote(); const r2 = findSel(); if (!r2 || r2.key !== r.key) return;
     if (v === 'edit') return itOpen(r2, name);
