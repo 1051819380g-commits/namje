@@ -307,6 +307,13 @@
   .ccv path.fan, .ccv circle.fan, .ccv polygon.fan { fill-opacity:.18; stroke-opacity:.55; stroke-width:.08; pointer-events:none; }
   #itDlg .it-mqw { display:flex; align-items:center; gap:8px; } #itDlg .it-mqw[hidden] { display:none; } #itDlg #it-mq { width:90px; }
   #itDlg .it-mv { display:flex; gap:6px; min-width:0; } #itDlg .it-mv select { flex:1; min-width:0; } #itDlg .it-mv #it-mb { flex:1.6; } #itDlg .it-mv.moved select { border-color:#e08a00; background:#fff7e6; }
+  #panel ul.itn { list-style:none; margin:4px 0 0; padding:0; display:flex; flex-wrap:wrap; gap:6px; }
+  #panel ul.itn button { font-size:13px; padding:5px 10px; border-radius:999px; background:var(--surface); border:1px solid var(--line); cursor:pointer; text-align:left; white-space:normal; }
+  #panel ul.itn button:hover { border-color:#1b4f9c; color:#1b4f9c; } #panel .itmmk { font-size:11px; }
+  #itViewDlg { width:min(440px, calc(100vw - 32px)); box-sizing:border-box; } #ivBody dl { display:grid; grid-template-columns:auto 1fr; gap:5px 14px; margin:0 0 12px; font-size:14px; }
+  #ivBody dt { color:var(--sub); } #ivBody dd { margin:0; white-space:pre-wrap; overflow-wrap:anywhere; } #ivBody .ivrow + .ivrow { border-top:1px dashed var(--line); padding-top:10px; }
+  #ivBody .ivtag { display:inline-block; font-size:11px; padding:1px 7px; border-radius:999px; background:#fff3d6; color:#7a5a00; margin-left:6px; }
+  #itViewDlg .danger-txt { color:#c62828; margin-right:auto; }
   #panel .its small.itmm { display:block; color:#7a5a00; white-space:pre-wrap; margin-top:1px; }
   #panel .its td.it-ed { cursor:pointer; } #panel .its td.it-ed:hover { color:#1b4f9c; text-decoration:underline; text-underline-offset:3px; } #panel .its td.it-ed small { pointer-events:none; }
   .ccv .cam { cursor:default; } #plan.ccedit .ccv .cam { cursor:move; touch-action:none; } .set-box #tchNameBtn.on, .set-box #pushBtn.on { color:#1b4f9c; font-weight:700; background:#eef4ff; } .set-box #ccEditBtn.on { color:#b4401a; font-weight:700; background:#fff4f2; } .ccv .hitc { fill:transparent; stroke:none; pointer-events:none; } #plan.ccedit .ccv .hitc { pointer-events:all; } .ccv .hitc[data-cch] { cursor:grab; touch-action:none; }   /* 손가락으로도 잡히게 눈에 안 보이는 넓은 자리 */ .ccv .ccH { fill:#fff; stroke-width:.18; cursor:grab; touch-action:none; } .ccv .ccH:hover, .ccv.on .ccH { stroke-width:.26; } #ccDlg .cc-tip { margin:8px 0 0; font-size:12px; } .ccv .cam circle { stroke:#fff; stroke-width:.14; } .ccv .cam path { fill:#fff; pointer-events:none; }
@@ -604,6 +611,11 @@
 </form></dialog>
 <dialog id="wkList"><div class="sec-head"><h2>🔧 공사·하자보증 목록 <span id="wkCnt" class="hint"></span></h2><div class="seg" id="wkByV"><button data-wkby="">기한 순</button><button data-wkby="co">업체별</button></div><div class="seg" id="wkKindV"><button data-wkk="">전체</button><button data-wkk="공사">🔧 공사</button><button data-wkk="물품">📦 물품</button></div><div class="seg" id="wkView"><button data-wv="on">보증 중</button><button data-wv="exp">만료</button><button data-wv="all">전체</button></div><button id="wkPrint" title="지금 보이는 목록(보증 중·만료·전체)을 인쇄합니다">인쇄</button><button class="p-close" id="wkClose" aria-label="닫기" title="닫기 (Esc)">×</button></div>
 <div id="wkNew" class="noprint"><button type="button" class="primary" id="wn-add">＋ 하자보증 추가</button><span class="hint">추가 창에서 건물·층을 고르고 실을 여러 개 고를 수 있습니다.</span></div><div id="wkRows"></div></dialog>
+<dialog id="itViewDlg"><form method="dialog">
+  <h2><span id="ivName"></span> <small id="ivWhere" class="hint"></small></h2>
+  <div id="ivBody"></div>
+  <div class="acts"><button value="del" id="ivDel" class="danger-txt">지우기</button><button value="cancel">닫기</button><button value="edit" class="primary">고치기</button></div>
+</form></dialog>
 <dialog id="askDlg"><form method="dialog">
   <h2 id="askTitle">확인</h2>
   <p id="askMsg"></p>
@@ -1481,7 +1493,7 @@ function renderPanel() {
   <div class="fsec wk-sec${fz('wk')}"><h2 class="it-head wk-head" data-fold="wk"><span>공사·하자보증 ${ws.length ? ws.length + '건' : ''}</span><button type="button" data-wkadd>+ 공사·물품 추가</button></h2>
   <div class="fbody">${ws.length ? ws.sort(wkSort).map(wkHtml).join('') : ''}</div></div>
   <div class="fsec${fz('it')}"><h2 class="it-head" data-fold="it"><span>보유 물품 ${its.length ? `${grp.size}종 ${[...grp.values()].reduce((a, b) => a + b, 0)}점` : ''}</span><button type="button" data-itadd>+ 물품 추가</button></h2>
-  <div class="fbody">${its.length ? `<table class="its"><tr><th>품명</th><th class="n">수량</th><th></th></tr>${[...grp].sort((a, b) => a[0].localeCompare(b[0], 'ko')).map(([n, q]) => `<tr><td style="white-space:normal" class="it-ed" data-itedit="${esc(n)}" title="눌러서 이름·조달코드·규격·수량 고치기">${esc(n)}${sps.has(n) ? `<small class="itc">${[...sps.get(n)].map(esc).join(', ')}</small>` : ''}${cds.has(n) ? `<small class="itc">조달 ${[...cds.get(n)].map(esc).join(', ')}</small>` : ''}${mms.has(n) ? `<small class="itmm">📝 ${[...mms.get(n)].map(esc).join(' / ')}</small>` : ''}</td><td class="n"><input type="number" min="0" value="${q}" data-itq="${esc(n)}" aria-label="${esc(n)} 수량"></td><td><button type="button" data-itdel="${esc(n)}" aria-label="${esc(n)} 지우기" title="지우기">×</button></td></tr>`).join('')}</table>`
+  <div class="fbody">${its.length ? `<ul class="its itn">${[...grp].sort((a, b) => a[0].localeCompare(b[0], 'ko')).map(([n]) => `<li><button type="button" class="it-ed" data-itview="${esc(n)}" title="눌러서 자세히 보기">${esc(n)}${mms.has(n) ? ' <span class="itmmk" title="메모 있음">📝</span>' : ''}</button></li>`).join('')}</ul>`
     : `<p class="hint">${state.items.length ? '연결된 물품이 없습니다. 설정 → "연결 안 된 물품 위치"에서 이름을 누르면 연결됩니다.' : '설정 → 물품대장 넣기로 물품대장 엑셀을 넣으면 나옵니다.'}</p>`}</div></div>`;
   if (ro()) for (const x of p.querySelectorAll('.f :is(input, select, textarea)' + (role === 'teacher' ? ':not(#i-memo)' + (state.tchName ? ':not(#i-name)' : '') : ''))) x.disabled = true;   /* 교원은 메모, 행정실이 열어 두면 실 이름도(사용자 요청 2026-12-01) */
 }
@@ -2598,6 +2610,7 @@ $('panel').onclick = async e => {
     const pf = [...$('r-ph').files], id = newId(); rqMine.add(id); (r.info.reqs ||= []).push({ id, t, who, d: today(), done: false }); log(`보수요청: ${r.info.name} — ${t}`); reqForm = ''; save(); render(); return phAttach(cur, sel, r.info.reqs.length - 1, pf, id);
   }
   if (d.reqphv != null) return phShow(cur, sel, +d.reqphv); if (d.reqph != null) return phPick(cur, sel, +d.reqph);
+  { const v = e.target.closest('[data-itview]'); if (v) { applyRemote(); const r = findSel(); if (r) itView(r, v.dataset.itview); return; } }   // 물품 자세히 보기 — 교원도
   if (d.itedit != null) { applyRemote(); const r = findSel(); if (r) itOpen(r, d.itedit); return; }   // 물품 고치기(사용자 요청 2026-12-02) — 교원도
   if (ro() && d.itadd == null && d.itdel == null) return;   // 아래는 행정실만(진행 메모·완료·하자보증·냉난방기) — 물품 추가·지움은 교원도
   if (d.reqmdel != null) { applyRemote(); if (!findSel()) return; const [n, k] = d.reqmdel.split(':'); return reqMemo(cur, sel, +n, +k); }
@@ -2897,6 +2910,20 @@ $('it-n').onchange = () => { const v = $('it-n').value.trim(), hit = v && state.
 // 물품 창: 추가(이름 없이 열기) / 고치기(품명을 누르면 — 사용자 요청 2026-12-02). 고칠 때 같은 이름으로 여러 줄(조달코드·규격이 다른)이 있으면
 // 이름은 모두 바꾸고, 조달코드·규격은 창에서 바꾼 경우에만 모두 그 값으로, 수량은 합계로 맞춘다. 수량을 0으로 하면 묻고 지운다.
 let itEdit = null;
+// 물품 자세히 보기(사용자 요청 2026-12-03): 같은 이름의 줄(조달코드·규격이 다른 것)을 모두 보여 주고, 고치기·지우기로 이어진다
+function itView(r, name) {
+  const rows = roomItems(r, name); if (!rows.length) return;
+  const F = state.floors[cur], tot = rows.reduce((a, it) => a + (+it.q || 1), 0), row = (k, v) => v ? `<dt>${k}</dt><dd>${esc(v)}</dd>` : '';
+  $('ivName').textContent = name; $('ivWhere').textContent = `${F.bld} ${F.name} · ${r.info.name} · 모두 ${tot}점`;
+  $('ivBody').innerHTML = rows.map(it => `<div class="ivrow"><dl>${row('수량', (+it.q || 1) + '점')}${row('규격', it.s)}${row('조달코드', it.c)}${row('취득일', it.d)}
+    ${it.m ? '<dt>출처</dt><dd>배치도에서 직접 추가<span class="ivtag">추가</span></dd>' : row('물품대장 설치장소', it.o || it.loc)}${!it.m && it.o && it.o !== it.loc ? '<dt>지금 위치</dt><dd>배치도에서 이 실로 옮김<span class="ivtag">옮김</span></dd>' : ''}
+    ${row('메모', it.mm)}</dl></div>`).join('');
+  const dlg = $('itViewDlg'); dlg.returnValue = '';
+  dlg.onclose = async () => { const v = dlg.returnValue; applyRemote(); const r2 = findSel(); if (!r2 || r2.key !== r.key) return;
+    if (v === 'edit') return itOpen(r2, name);
+    if (v === 'del') { if (!await ask(`이 실의 "${name}"(${tot}점)을 물품 목록에서 지웁니다. 계속할까요?`)) return; setItemQty(r2, name, 0); log(`물품 지움: ${r2.info.name} — ${name}`); save(); render(); } };
+  dlg.showModal();
+}
 // 물품 옮기기(사용자 요청 2026-12-02): 고치기 창의 '위치'에서 다른 건물·층·실을 고르면 저장할 때 그 실로 옮긴다
 function fillItMove(lv = 0) {
   const B = $('it-mb'), F = $('it-mf'), R = $('it-mr'), opt = (v, t) => `<option value="${esc(v)}">${esc(t)}</option>`;
