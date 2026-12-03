@@ -307,9 +307,7 @@
   .ccv path.fan, .ccv circle.fan, .ccv polygon.fan { fill-opacity:.18; stroke-opacity:.55; stroke-width:.08; pointer-events:none; }
   #itDlg .it-mqw { display:flex; align-items:center; gap:8px; } #itDlg .it-mqw[hidden] { display:none; } #itDlg #it-mq { width:90px; }
   #itDlg .it-mv { display:flex; gap:6px; min-width:0; } #itDlg .it-mv select { flex:1; min-width:0; } #itDlg .it-mv #it-mb { flex:1.6; } #itDlg .it-mv.moved select { border-color:#e08a00; background:#fff7e6; }
-  #panel ul.itn { list-style:none; margin:4px 0 0; padding:0; display:flex; flex-wrap:wrap; gap:6px; }
-  #panel ul.itn button { font-size:13px; padding:5px 10px; border-radius:999px; background:var(--surface); border:1px solid var(--line); cursor:pointer; text-align:left; white-space:normal; }
-  #panel ul.itn button:hover { border-color:#1b4f9c; color:#1b4f9c; } #panel .itmmk { font-size:11px; }
+  #panel .its tr.it-ed { cursor:pointer; } #panel .its tr.it-ed:hover td { color:#1b4f9c; background:#f3f7fd; } #panel .its td.n { text-align:center; }
   #itViewDlg { width:min(440px, calc(100vw - 32px)); box-sizing:border-box; } #ivBody dl { display:grid; grid-template-columns:auto 1fr; gap:5px 14px; margin:0 0 12px; font-size:14px; }
   #ivBody dt { color:var(--sub); } #ivBody dd { margin:0; white-space:pre-wrap; overflow-wrap:anywhere; } #ivBody .ivrow + .ivrow { border-top:1px dashed var(--line); padding-top:10px; }
   #ivBody .ivtag { display:inline-block; font-size:11px; padding:1px 7px; border-radius:999px; background:#fff3d6; color:#7a5a00; margin-left:6px; }
@@ -1493,7 +1491,7 @@ function renderPanel() {
   <div class="fsec wk-sec${fz('wk')}"><h2 class="it-head wk-head" data-fold="wk"><span>공사·하자보증 ${ws.length ? ws.length + '건' : ''}</span><button type="button" data-wkadd>+ 공사·물품 추가</button></h2>
   <div class="fbody">${ws.length ? ws.sort(wkSort).map(wkHtml).join('') : ''}</div></div>
   <div class="fsec${fz('it')}"><h2 class="it-head" data-fold="it"><span>보유 물품 ${its.length ? `${grp.size}종 ${[...grp.values()].reduce((a, b) => a + b, 0)}점` : ''}</span><button type="button" data-itadd>+ 물품 추가</button></h2>
-  <div class="fbody">${its.length ? `<ul class="its itn">${[...grp].sort((a, b) => a[0].localeCompare(b[0], 'ko')).map(([n]) => `<li><button type="button" class="it-ed" data-itview="${esc(n)}" title="눌러서 자세히 보기">${esc(n)}${mms.has(n) ? ' <span class="itmmk" title="메모 있음">📝</span>' : ''}</button></li>`).join('')}</ul>`
+  <div class="fbody">${its.length ? `<table class="its"><tr><th>품명</th><th class="n">수량</th></tr>${[...grp].sort((a, b) => a[0].localeCompare(b[0], 'ko')).map(([n, q]) => `<tr class="it-ed" data-itview="${esc(n)}" title="눌러서 자세히 보기"><td style="white-space:normal">${esc(n)}</td><td class="n">${q}</td></tr>`).join('')}</table>`
     : `<p class="hint">${state.items.length ? '연결된 물품이 없습니다. 설정 → "연결 안 된 물품 위치"에서 이름을 누르면 연결됩니다.' : '설정 → 물품대장 넣기로 물품대장 엑셀을 넣으면 나옵니다.'}</p>`}</div></div>`;
   if (ro()) for (const x of p.querySelectorAll('.f :is(input, select, textarea)' + (role === 'teacher' ? ':not(#i-memo)' + (state.tchName ? ':not(#i-name)' : '') : ''))) x.disabled = true;   /* 교원은 메모, 행정실이 열어 두면 실 이름도(사용자 요청 2026-12-01) */
 }
