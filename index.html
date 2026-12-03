@@ -196,7 +196,7 @@
   #acTot .scnav .scdw input { position:absolute; inset:0; width:100%; height:100%; margin:0; padding:0; border:0; opacity:0; cursor:pointer; font-size:16px; }
   #acTot .scnav button + .scdw, #acTot .scnav .scdw + button { border-left:1px solid var(--line); }
   #acTot .scnav + b.ps { display:inline-flex; align-items:center; height:30px; box-sizing:border-box; padding-top:0; padding-bottom:0; } #acTot b.ps { color:#2456b3; background:#e8f0fe; }
-  #panel .sc-item + .f, #panel .sc-pastbtn + .f { margin-top:14px; }
+  #panel .sc-item + .f, #panel .sc-pastbtn + .f, #panel .fsec + .f { margin-top:14px; }
   .sc-pastbtn { margin-top:6px; padding:2px 10px; font-size:12px; } .sc-none { margin:4px 0 0; }
   .req-form { display:grid; gap:6px; padding:9px; border:1px solid #f3b8ae; border-radius:6px; background:#fff8f6; }
   .req-form textarea, .req-form input { width:100%; box-sizing:border-box; } .req-form .rb { display:flex; gap:6px; justify-content:flex-end; }
@@ -296,6 +296,8 @@
   .acrow { display:grid; grid-template-columns:82px 58px minmax(0,1fr) 28px; gap:6px; }
   .acrow button { padding:0; color:var(--sub); }
   #panel h2.it-head { display:flex; justify-content:space-between; align-items:center; }
+  #panel [data-fold] { cursor:pointer; user-select:none; } #panel [data-fold] > span::before { content:'▾'; display:inline-block; width:1.1em; color:var(--sub); font-size:.85em; transition:transform .15s; }
+  #panel .fsec.folded [data-fold] > span::before { transform:rotate(-90deg); } #panel .fsec.folded > .fbody { display:none; } #panel [data-fold]:hover > span { color:var(--accent, #1b4f9c); }
   .it-head button { padding:2px 9px; font-size:12px; font-weight:500; }
   table.its th, table.its td { padding:4px 6px; }
   table.its input { width:46px; box-sizing:border-box; padding:3px 4px; border:1px solid var(--line); border-radius:6px; text-align:center; }
@@ -1469,16 +1471,16 @@ function renderPanel() {
     <label for="i-name"${state.tchName ? ' class="tnm"' : ''}>실명</label><input id="i-name" data-k="name" value="${esc(i.name)}"${state.tchName ? ' class="tnm"' : ''}>
     <label for="i-use">용도</label><select id="i-use" data-k="use">${Object.keys(USES).map(u => `<option${u === i.use ? ' selected' : ''}>${u}</option>`).join('')}</select>
     <label for="i-area">면적 수정</label><input id="i-area" data-k="area" type="number" step="0.1" min="0" value="${esc(i.area)}" placeholder="비우면 자동 계산">
-    <div class="acs"><div class="acs-head"><span>냉난방기 ${i.acs.length ? i.acs.length + '대' : ''}</span><button type="button" data-acadd>+ 냉난방기 추가</button></div>
-      ${i.acs.map((a, n) => `<div class="acrow"><select data-ac="${n}" data-ak="t" aria-label="종류">${AC_TYPES.map(t => `<option value="${t}"${t === a.t ? ' selected' : ''}>${t || '종류'}</option>`).join('')}</select><input data-ac="${n}" data-ak="y" value="${esc(a.y)}" placeholder="연도" aria-label="설치연도"><input data-ac="${n}" data-ak="m" value="${esc(a.m)}" placeholder="모델" aria-label="모델"><button type="button" data-acdel="${n}" aria-label="이 냉난방기 지우기" title="지우기">×</button></div>`).join('')}</div>
+    <div class="acs fsec${fz('ac')}"><div class="acs-head" data-fold="ac"><span>냉난방기 ${i.acs.length ? i.acs.length + '대' : ''}</span><button type="button" data-acadd>+ 냉난방기 추가</button></div><div class="fbody">
+      ${i.acs.map((a, n) => `<div class="acrow"><select data-ac="${n}" data-ak="t" aria-label="종류">${AC_TYPES.map(t => `<option value="${t}"${t === a.t ? ' selected' : ''}>${t || '종류'}</option>`).join('')}</select><input data-ac="${n}" data-ak="y" value="${esc(a.y)}" placeholder="연도" aria-label="설치연도"><input data-ac="${n}" data-ak="m" value="${esc(a.m)}" placeholder="모델" aria-label="모델"><button type="button" data-acdel="${n}" aria-label="이 냉난방기 지우기" title="지우기">×</button></div>`).join('')}</div></div>
     <label for="i-memo">메모</label><textarea id="i-memo" data-k="memo" rows="3">${esc(i.memo)}</textarea>
     <label for="i-alias">물품 위치명</label><input id="i-alias" data-k="alias" value="${esc(i.alias)}" placeholder="물품대장에 적힌 다른 이름, 쉼표로 구분">
   </div>
-  <h2 class="it-head wk-head"><span>공사·하자보증 ${ws.length ? ws.length + '건' : ''}</span><button type="button" data-wkadd>+ 공사·물품 추가</button></h2>
-  ${ws.length ? ws.sort(wkSort).map(wkHtml).join('') : ''}
-  <h2 class="it-head"><span>보유 물품 ${its.length ? `${grp.size}종 ${[...grp.values()].reduce((a, b) => a + b, 0)}점` : ''}</span><button type="button" data-itadd>+ 물품 추가</button></h2>
-  ${its.length ? `<table class="its"><tr><th>품명</th><th class="n">수량</th><th></th></tr>${[...grp].sort((a, b) => a[0].localeCompare(b[0], 'ko')).map(([n, q]) => `<tr><td style="white-space:normal" class="it-ed" data-itedit="${esc(n)}" title="눌러서 이름·조달코드·규격·수량 고치기">${esc(n)}${sps.has(n) ? `<small class="itc">${[...sps.get(n)].map(esc).join(', ')}</small>` : ''}${cds.has(n) ? `<small class="itc">조달 ${[...cds.get(n)].map(esc).join(', ')}</small>` : ''}</td><td class="n"><input type="number" min="0" value="${q}" data-itq="${esc(n)}" aria-label="${esc(n)} 수량"></td><td><button type="button" data-itdel="${esc(n)}" aria-label="${esc(n)} 지우기" title="지우기">×</button></td></tr>`).join('')}</table>`
-    : `<p class="hint">${state.items.length ? '연결된 물품이 없습니다. 설정 → "연결 안 된 물품 위치"에서 이름을 누르면 연결됩니다.' : '설정 → 물품대장 넣기로 물품대장 엑셀을 넣으면 나옵니다.'}</p>`}`;
+  <div class="fsec wk-sec${fz('wk')}"><h2 class="it-head wk-head" data-fold="wk"><span>공사·하자보증 ${ws.length ? ws.length + '건' : ''}</span><button type="button" data-wkadd>+ 공사·물품 추가</button></h2>
+  <div class="fbody">${ws.length ? ws.sort(wkSort).map(wkHtml).join('') : ''}</div></div>
+  <div class="fsec${fz('it')}"><h2 class="it-head" data-fold="it"><span>보유 물품 ${its.length ? `${grp.size}종 ${[...grp.values()].reduce((a, b) => a + b, 0)}점` : ''}</span><button type="button" data-itadd>+ 물품 추가</button></h2>
+  <div class="fbody">${its.length ? `<table class="its"><tr><th>품명</th><th class="n">수량</th><th></th></tr>${[...grp].sort((a, b) => a[0].localeCompare(b[0], 'ko')).map(([n, q]) => `<tr><td style="white-space:normal" class="it-ed" data-itedit="${esc(n)}" title="눌러서 이름·조달코드·규격·수량 고치기">${esc(n)}${sps.has(n) ? `<small class="itc">${[...sps.get(n)].map(esc).join(', ')}</small>` : ''}${cds.has(n) ? `<small class="itc">조달 ${[...cds.get(n)].map(esc).join(', ')}</small>` : ''}</td><td class="n"><input type="number" min="0" value="${q}" data-itq="${esc(n)}" aria-label="${esc(n)} 수량"></td><td><button type="button" data-itdel="${esc(n)}" aria-label="${esc(n)} 지우기" title="지우기">×</button></td></tr>`).join('')}</table>`
+    : `<p class="hint">${state.items.length ? '연결된 물품이 없습니다. 설정 → "연결 안 된 물품 위치"에서 이름을 누르면 연결됩니다.' : '설정 → 물품대장 넣기로 물품대장 엑셀을 넣으면 나옵니다.'}</p>`}</div></div>`;
   if (ro()) for (const x of p.querySelectorAll('.f :is(input, select, textarea)' + (role === 'teacher' ? ':not(#i-memo)' + (state.tchName ? ':not(#i-name)' : '') : ''))) x.disabled = true;   /* 교원은 메모, 행정실이 열어 두면 실 이름도(사용자 요청 2026-12-01) */
 }
 // 사용일정(사용자 요청 2026-11-28): 실 정보(info.sched)에 [{d 날짜, s 시작 'HH:MM', e 끝, who 쓰는 사람, t 메모(왜), at 적은 날}]. 행정실·교원 모두 적고 지울 수 있다.
@@ -1507,6 +1509,10 @@ function repOpts(p) {
   o('ml').hidden = o('ml').disabled = !lastWk; if (!lastWk && sel.value === 'ml') sel.value = 'mn';
 }
 for (const ev of ['focusin', 'pointerdown']) document.addEventListener(ev, e => { const id = e.target.id; if (id === 'sn-rep' || id === 'sc-rep') repOpts(id.slice(0, 3)); });
+// 실 정보 창 칸 접기(사용자 요청 2026-12-03): 사용일정·냉난방기·공사·하자보증·보유 물품. 제목 줄을 누르면 접고 편다. 이 기기에 기억한다(모든 실에 같이).
+const folds = new Set((() => { try { return JSON.parse(localStorage.getItem(KEY + '-fold') || '[]'); } catch (e) { return []; } })());   // lsv는 아래에서 만들어지므로 여기선 직접 읽는다
+const fz = k => folds.has(k) ? ' folded' : '';
+function foldSet(k, on) { on ? folds.add(k) : folds.delete(k); lsv(KEY + '-fold', JSON.stringify([...folds])); const sec = document.querySelector(`#panel [data-fold="${k}"]`)?.closest('.fsec'); if (sec) sec.classList.toggle('folded', on); }
 const scUp = i => (i.sched || []).filter(q => scNext(q, today())).length;   // 앞으로 잡힌 일정 수(오늘 포함, 반복은 한 건)
 const scSort = (a, b) => (a.d + a.s).localeCompare(b.d + b.s);
 function scHtml(i, rk) {
@@ -1514,13 +1520,13 @@ function scHtml(i, rk) {
   const row = ({ q, n, nx }) => { const d = nx || q.d; return `<div class="sc-item${d === t ? ' today' : ''}${!nx ? ' past' : ''}"><div class="sc-when"><b>${scDay(d)}</b> ${esc(q.s)}–${esc(q.e)}${d === t ? ' <em>오늘</em>' : ''}${q.rep ? ` <span class="sc-rep">🔁 ${repLbl(q)}${q.until ? ' · ' + scDay(q.until) + '까지' : ''}</span>` : ''}</div><div class="sc-what">${q.who ? `<b>${esc(q.who)}</b>` : ''}${q.who && q.t ? ' · ' : ''}${esc(q.t || '')}</div>${noReq() ? '' : `<span class="sc-btns">${q.rep && nx ? `<button type="button" data-scskip="${n}" title="${scDay(nx)} 한 번만 빼기">이번만 빼기</button>` : ''}<button type="button" data-scdel="${n}" title="${q.rep ? '반복 일정 전체 지우기' : '이 일정 지우기'}">${q.rep ? '전체 지움' : '지움'}</button></span>`}</div>`; };
   const now = new Date(), hh = String(Math.min(22, now.getHours() + 1)).padStart(2, '0');
   if (scForm !== rk && !all.length) return '';   // 일정이 없으면 칸을 숨긴다(이름 옆 📅 단추로 적는다)
-  return `<h2 class="it-head sc-head"><span>📅 사용일정 ${up.length ? up.length + '건' : ''}</span></h2>
+  return `<div class="fsec${scForm === rk ? '' : fz('sc')}"><h2 class="it-head sc-head" data-fold="sc"><span>📅 사용일정 ${up.length ? up.length + '건' : ''}</span></h2><div class="fbody">
   ${scForm === rk ? `<div class="sc-form"><input type="date" id="sc-d" value="${t}" min="${t}" aria-label="날짜"><div class="sc-row"><input type="time" id="sc-s" value="${hh}:00" step="600" aria-label="시작"><span>–</span><input type="time" id="sc-e" value="${String(+hh + 1).padStart(2, '0')}:00" step="600" aria-label="끝"></div>
     <div class="sc-row"><select id="sc-rep" aria-label="반복"><option value="">반복 안 함</option><option value="w">매주 반복</option><option value="mn">매월 반복</option><option value="ml" hidden disabled>매월 마지막 요일</option></select><span class="sc-untl" hidden>끝</span><input type="date" id="sc-until" aria-label="반복 끝 날" hidden></div>
     <input id="sc-who" placeholder="누가 (이름·부서)" value="${esc(lsv(KEY + '-who') || '')}"><textarea id="sc-t" rows="2" placeholder="왜 (예: 3학년 학부모 상담, 동아리 회의)"></textarea>
     <div class="rb"><button type="button" data-sccancel>취소</button><button type="button" class="primary" data-scsave>등록</button></div></div>` : ''}
   ${up.map(row).join('') || (scForm === rk ? '' : '<p class="hint sc-none">잡힌 일정이 없습니다.</p>')}
-  ${past.length ? `<button type="button" class="sc-pastbtn" data-scpast>${scPast === rk ? '지난 일정 접기' : `지난 일정 ${past.length}건 보기`}</button>${scPast === rk ? past.map(row).join('') : ''}` : ''}`;
+  ${past.length ? `<button type="button" class="sc-pastbtn" data-scpast>${scPast === rk ? '지난 일정 접기' : `지난 일정 ${past.length}건 보기`}</button>${scPast === rk ? past.map(row).join('') : ''}` : ''}</div></div>`;
 }
 // 사용일정 목록(모든 실, 날짜별 — 사용자 요청 2026-11-28): 오늘 / 이번 주(오늘~일요일) / 앞으로 / 지난 일정 / 고른 날짜
 let scView = 'today', scDate = today();   // scDate = 일정 보기에서 칠할 날짜
@@ -2576,6 +2582,8 @@ $('panel').addEventListener('change', e => {   // 사용일정 입력: 반복을
   if (e.target.id !== 'sc-rep' && e.target.id !== 'sc-d') return; repOpts('sc-'); const on = !!$('sc-rep').value; $('sc-until').hidden = document.querySelector('.sc-untl').hidden = !on;
   $('sc-until').min = $('sc-d').value; if (on && (!$('sc-until').value || $('sc-until').value < $('sc-d').value)) $('sc-until').value = addD($('sc-d').value, $('sc-rep').value[0] === 'm' ? 182 : 84); });
 $('panel').onclick = async e => {
+  { const h = e.target.closest('[data-fold]'); if (h) { const k = h.dataset.fold, sec = h.closest('.fsec');   // 칸 접기: 제목 줄의 단추(+ 추가)를 누르면 펴기만 하고 원래 일을 한다
+      if (!e.target.closest('button')) return foldSet(k, !sec.classList.contains('folded')); if (sec.classList.contains('folded')) foldSet(k, false); } }
   const d = e.target.dataset; if (d.close != null) { sel = null; return render(); }
   if (noReq()) return;   // 여기부터 보수요청 올리기·사진·사용일정까지는 교원도 된다
   if (d.scadd != null || d.sccancel != null) { scForm = d.scadd != null ? cur + ':' + sel : ''; renderPanel(); if (scForm) $('sc-who').value ? $('sc-t').focus() : $('sc-who').focus(); return; }
