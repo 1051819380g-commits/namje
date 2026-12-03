@@ -5,8 +5,8 @@
 // POST { act:'unsub', pw, endpoint }   이 기기를 뺀다
 // POST { act:'test',  pw }             받는 사람 모두에게 시험 알림
 // POST { act:'new',   tk, id }         새 보수요청 알림(학교 자료에 실제로 있고, 15분 안에 만든 것만, 한 번만)
-const DB = 'https://cwnamhs-bcd-default-rtdb.firebaseio.com';
-const SUBJ = 'https://namje.pages.dev';
+const DB = 'https://cwnamhs-bcd-default-rtdb.firebaseio.com';   // ══ 학교 설정 ══ 그 학교 Firebase 주소(index.html의 SCHOOL.db와 같게)
+const SUBJ = 'https://namje.pages.dev';   // 그 학교 배치도 주소
 const enc = new TextEncoder();
 const b64u = b => { let s = ''; for (const x of new Uint8Array(b)) s += String.fromCharCode(x); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
 const unb64u = s => { s = s.replace(/-/g, '+').replace(/_/g, '/'); const t = atob(s + '='.repeat((4 - s.length % 4) % 4)); return Uint8Array.from(t, c => c.charCodeAt(0)); };
