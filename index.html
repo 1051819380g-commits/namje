@@ -167,6 +167,10 @@
   #wkDlg .ws-chips button.sub { color:var(--faint); border-color:#e6e9ee; background:transparent; font-size:12px; } #wkDlg .ws-chips button.sub.on { color:#fff; background:#2e9e5b; border-color:#2e9e5b; }
   #wkDlg .ws-chips .ws-sep { flex-basis:100%; height:0; border-top:1px dashed var(--line); margin:2px 0; } #wkDlg .ws-chips .ws-all.on { background:#1e7a43; border-style:solid; }
   #wkDlg .ws-sum { font-size:12.5px; color:var(--sub); line-height:1.6; } #wkDlg .ws-sum b { color:var(--ink); } #wkDlg .ws-sum button { padding:1px 8px; font-size:11.5px; margin-left:4px; } #wkDlg .ws-sum .warn { color:#c2570a; }
+  #wkDlg .wk-pdfrow { display:grid; gap:3px; font-size:12px; color:var(--sub); } #wkDlg .wk-pdfbox { display:flex; align-items:center; gap:8px; flex-wrap:wrap; min-height:34px; }
+  #wkDlg .wk-pdfpick { display:inline-flex; align-items:center; padding:6px 12px; border:1px dashed var(--line-strong); border-radius:8px; color:var(--ink); cursor:pointer; font-size:13px; }
+  #wkDlg #wk-pdfnow a, a.wk-pdf { color:#1b4f9c; font-weight:600; text-decoration:none; } #wkDlg #wk-pdfnow button { margin-left:4px; padding:2px 8px; } a.wk-pdf:hover { text-decoration:underline; }
+  .wk-item a.wk-pdf { margin-left:6px; font-size:12.5px; } #wkRows a.wk-pdf { display:inline-block; margin-left:6px; font-weight:600; font-size:12.5px; }
   #wkDlg .wkf { display:grid; grid-template-columns:1fr 1fr; gap:8px 10px; } #wkDlg .wkf label { display:grid; gap:3px; font-size:12px; color:var(--sub); } #wkDlg .wkf .wide { grid-column:1 / -1; }
   #wkDlg .wkf :is(input, select), #wkNew select { width:100%; box-sizing:border-box; padding:5px 8px; border:1px solid var(--line); border-radius:6px; background:var(--surface); }
   #wkDlg .wkf :is(input, select):hover, #wkNew select:hover { border-color:var(--line-strong); } #wkDlg h2 { margin:0 0 12px; } #wkDlg .hint { margin:10px 0 0; }
@@ -610,6 +614,7 @@
     <label>준공일(납품일)<input type="date" id="wk-d" required></label>
     <label>보증 기간(년)<input type="number" id="wk-y" min="0" max="20" step="0.5" placeholder="예: 2"></label>
     <label class="wide">하자보증 만료일 (자동 계산, 직접 고칠 수 있음)<input type="date" id="wk-e"></label>
+    <div class="wide wk-pdfrow"><span>하자보증서 (PDF, 20MB까지)</span><div class="wk-pdfbox"><span id="wk-pdfnow"></span><label class="wk-pdfpick">📎 PDF 고르기<input type="file" id="wk-pdf" accept="application/pdf,.pdf" hidden></label></div></div>
   </div>
   <p class="hint">공종이 섞인 공사는 공종별로 따로 적습니다. 물품은 계약서·보증서의 기간을 넣습니다.</p>
   <div class="acts"><button value="cancel" formnovalidate>취소</button><button value="ok" class="primary">저장</button></div>
@@ -1745,7 +1750,8 @@ const wkId = x => encodeURIComponent(JSON.stringify([x.fi, x.key, x.n]));
 function wkGet(id) { const [fi, key, n] = JSON.parse(decodeURIComponent(id)), r = key && roomsOf(state.floors[fi] || { strips: [] }).find(x => x.key === key);
   const arr = key ? r && r.info.works : state.works; return arr && arr[n] ? wkAll().find(x => x.arr === arr && x.n === n) : null; }
 const wkSort = (a, b) => (wkSt(a.w) === 'exp') - (wkSt(b.w) === 'exp') || (a.w.e || '9').localeCompare(b.w.e || '9');   // 만료가 가까운 것부터, 끝난 것은 뒤로
-const wkHtml = x => { const w = x.w, s = wkSt(w); return `<div class="wk-item ${s}"><b>${w.kind === '물품' ? '📦' : '🔧'} ${esc(w.t)}</b>${x.key ? '' : ` <span class="wk-sc">${w.fl ? '층 전체' : '건물 전체'}</span>`}<div class="req-meta"><span class="wk-st">${WK_LBL[s]}${w.e ? ' ~' + esc(w.e) : ''}</span><span>${w.type ? esc(w.type) + ' · ' : ''}${w.kind === '물품' ? '납품' : '준공'} ${esc(w.d)}${w.co ? ' · ' + esc(w.co) : ''}${w.tel ? ' ' + esc(w.tel) : ''}</span><button type="button" data-wkedit="${wkId(x)}">고침</button><button type="button" data-wkdel="${wkId(x)}">지움</button></div></div>`; };
+const pdfA = w => w.pdf && w.pdf.id ? `<a class="wk-pdf noprint" href="/api/file/${encodeURIComponent(w.pdf.id)}" target="_blank" rel="noopener" title="${esc(w.pdf.n || '하자보증서')} 열기">📄 보증서</a>` : '';   // 하자보증서 PDF(사용자 요청 2026-12-04)
+const wkHtml = x => { const w = x.w, s = wkSt(w); return `<div class="wk-item ${s}"><b>${w.kind === '물품' ? '📦' : '🔧'} ${esc(w.t)}</b>${pdfA(w)}${x.key ? '' : ` <span class="wk-sc">${w.fl ? '층 전체' : '건물 전체'}</span>`}<div class="req-meta"><span class="wk-st">${WK_LBL[s]}${w.e ? ' ~' + esc(w.e) : ''}</span><span>${w.type ? esc(w.type) + ' · ' : ''}${w.kind === '물품' ? '납품' : '준공'} ${esc(w.d)}${w.co ? ' · ' + esc(w.co) : ''}${w.tel ? ' ' + esc(w.tel) : ''}</span><button type="button" data-wkedit="${wkId(x)}">고침</button><button type="button" data-wkdel="${wkId(x)}">지움</button></div></div>`; };
 // 보수요청 옆에 띄우는 알림: 보증 기간이 남았으면 학교 돈으로 고치기 전에 업체에 하자보수를 청구할 수 있는지 본다
 const wkNote = (f, i) => { const ws = wkOnOf(f, i); return ws.length ? `<div class="wk-note">🔧 <b>하자보증 중</b> — 고치기 전에 업체에 하자보수를 청구할 수 있는지 확인하세요.<br>${ws.map(w => `${esc(w.t)}${w.co ? ' — ' + esc(w.co) : ''}${w.tel ? ' ' + esc(w.tel) : ''} (~${esc(w.e)})`).join('<br>')}</div>` : ''; };
 // 입력 창: id가 없으면 고른 실에 새로 적고, 있으면 그 항목을 고친다
@@ -1782,6 +1788,16 @@ function wkItems(x) {
   for (const [fi, r] of rs) if (r) for (const it of itemsFor(r.info, idx, state.floors[fi])) { const k = [it.n, it.s || '', it.c || ''].join('|'), o = out.get(k) || { ...it, q: 0, rooms: new Set() }; o.q += +it.q || 1; o.rooms.add(r.info.name); out.set(k, o); }
   return { list: [...out.values()].sort((a, b) => a.n.localeCompare(b.n, 'ko', { numeric: true })), many: rs.length > 1 };
 }
+// 하자보증서 PDF: 고르면 바로 알림 서버(/api/file)에 올리고 번호를 받는다. 저장하면 w.pdf = {id, n 파일 이름, sz 크기}.
+// 취소하면 방금 올린 파일을 지우고, 바꾸거나 기록을 지울 때 어느 기록도 쓰지 않게 된 옛 파일을 지운다(여러 실이 같은 파일을 함께 쓸 수 있다).
+const pdfRefs = id => { let n = 0; const each = w => { if (w.pdf && w.pdf.id === id) n++; }; (state.works || []).forEach(each); for (const f of state.floors) for (const r of roomsOf(f)) (r.info.works || []).forEach(each); return n; };
+const pdfDrop = id => { if (id && !pdfRefs(id) && location.protocol === 'https:') fetch('/api/file/' + encodeURIComponent(id), { method: 'DELETE', headers: { 'x-pw': pw } }).catch(() => {}); };
+async function pdfUpload(file) {
+  if (location.protocol !== 'https:') throw new Error('배치도 주소(https://…)에서 열었을 때만 올릴 수 있습니다');
+  if (file.size > 20 * 1024 * 1024) throw new Error(`파일이 너무 큽니다(20MB까지, 이 파일 ${(file.size / 1048576).toFixed(1)}MB)`);
+  const r = await fetch('/api/file', { method: 'POST', body: file, headers: { 'x-pw': pw, 'x-name': encodeURIComponent(file.name), 'content-type': 'application/pdf' } });
+  const j = await r.json().catch(() => ({})); if (!r.ok || !j.id) throw new Error(j.error || '올리지 못했습니다(' + r.status + ')'); return { id: j.id, n: j.n, sz: j.sz };
+}
 function wkOpen(id, many, at, grp, tpl) {   // tpl = 새로 적을 때 미리 채울 내용(묶음에 '+ 실 추가')   // grp = 같이 고칠 다른 기록들의 번호(같은 내용으로 여러 실에 넣은 묶음)
   const x = id ? wkGet(id) : null, f = state.floors[cur], r = findSel(); if (id && !x) return;
   if (!x) {   // 새로 적기: 범위를 고르는 칸을 연다(정보 창 → 그 실, 도면에서 여러 실 → 그 실들, 층·건물 → 그 범위)
@@ -1817,27 +1833,34 @@ function wkOpen(id, many, at, grp, tpl) {   // tpl = 새로 적을 때 미리 �
   kind(); v('kind').onchange = kind; $('wk-kseg').onclick = e => { const k = e.target.dataset.kd; if (k) { v('kind').value = k; kind(); } }; v('d').onchange = v('y').oninput = calc;   /* 구분: 공사/물품 두 단추(사용자 요청 2026-11-28). 준공일·보증 기간을 바꾸면 만료일 계산 — 2026-11-28부터 이 줄이 주석에 묻혀 안 되던 것을 2026-12-02에 되살림 */
   v('type').onchange = () => { const y = v('type').selectedOptions[0].dataset.y; if (y) { v('y').value = y; calc(); } };
   dlg.querySelector('form').onsubmit = e => { if (!x && e.submitter && e.submitter.value === 'ok' && wsMode === 'rooms' && !wsSel.size) { e.preventDefault(); alert('범위를 골라 주세요. 실을 누르거나 층·건물 전체를 누르면 됩니다.'); } };
+  const pdf0 = w && w.pdf && w.pdf.id ? { ...w.pdf } : null; let pdf = pdf0, pdfNew = null;
+  const pdfShow = (msg) => { $('wk-pdfnow').innerHTML = msg ? `<span class="hint">${esc(msg)}</span>` : pdf ? `<a href="/api/file/${encodeURIComponent(pdf.id)}" target="_blank" rel="noopener">📄 ${esc(pdf.n || '하자보증서.pdf')}</a> <small class="hint">${!pdf.sz ? '' : pdf.sz < 1048576 ? Math.max(1, Math.round(pdf.sz / 1024)) + 'KB' : (pdf.sz / 1048576).toFixed(1) + 'MB'}</small><button type="button" id="wk-pdfx" title="이 기록에서 보증서 빼기">빼기</button>` : '<span class="hint">없음</span>';
+    const x0 = $('wk-pdfx'); if (x0) x0.onclick = () => { if (pdfNew && pdf && pdf.id === pdfNew.id) { const d0 = pdfNew.id; pdfNew = null; pdfDrop(d0); } pdf = null; pdfShow(); }; };
+  pdfShow(); $('wk-pdf').value = '';
+  $('wk-pdf').onchange = async () => { const f = $('wk-pdf').files[0]; $('wk-pdf').value = ''; if (!f) return; pdfShow('올리는 중…');
+    try { const up = await pdfUpload(f); if (pdfNew) pdfDrop(pdfNew.id); pdfNew = pdf = up; pdfShow(); } catch (e) { pdfShow(); alert('보증서를 올리지 못했습니다: ' + (e.message || e)); } };
   dlg.returnValue = ''; dlg.onclose = () => {
-    if (dlg.returnValue !== 'ok' || ro()) return;
-    const nw = { kind: v('kind').value, t: v('t').value.trim(), type: v('kind').value === '물품' ? '' : v('type').value, co: v('co').value.trim(), tel: v('tel').value.trim(), d: v('d').value, y: +v('y').value || '', e: v('e').value };
-    if (!nw.t) return; applyRemote(); let where;   // 창이 떠 있는 동안 다른 사람이 바꿨으면 다시 찾는다
+    if (dlg.returnValue !== 'ok' || ro()) { if (pdfNew) pdfDrop(pdfNew.id); return; }   // 취소: 방금 올린 파일은 지운다
+    const nw = { kind: v('kind').value, t: v('t').value.trim(), type: v('kind').value === '물품' ? '' : v('type').value, co: v('co').value.trim(), tel: v('tel').value.trim(), d: v('d').value, y: +v('y').value || '', e: v('e').value }; if (pdf) nw.pdf = { ...pdf };
+    if (!nw.t) { if (pdfNew) pdfDrop(pdfNew.id); return; } applyRemote(); let where;   // 창이 떠 있는 동안 다른 사람이 바꿨으면 다시 찾는다
     if (x) { const ys = [id, ...(grp || [])].map(wkGet); if (ys.some(y => !y || y.w.t !== w.t || y.w.d !== w.d)) return alert('창을 연 사이에 다른 사람이 이 목록을 바꿨습니다. 다시 열어 주세요.');
-      for (const y of ys) Object.assign(y.w, nw); where = ys.length > 1 ? `${ys[0].where} 외 ${ys.length - 1}곳` : ys[0].where; }
+      for (const y of ys) { Object.assign(y.w, nw); if (!pdf) delete y.w.pdf; } where = ys.length > 1 ? `${ys[0].where} 외 ${ys.length - 1}곳` : ys[0].where; }
     else if (wsMode !== 'rooms') { const fl = wsMode === 'floor' ? state.floors[wsF].name : ''; (state.works ||= []).push({ ...nw, b: wsB, fl }); where = `${wsB} ${fl ? fl + ' 전체' : '건물 전체'}`; }
     else { const rs = [...wsSel.values()].map(([fi, k]) => roomsOf(state.floors[fi]).find(q => q.key === k)).filter(Boolean); if (!rs.length) return;
       const same = (a, b) => ['kind', 't', 'type', 'co', 'tel', 'd', 'y', 'e'].every(k => String(a[k] || '') === String(b[k] || ''));   // 이미 같은 내용이 들어간 실은 건너뛴다
       for (const q of rs) if (!(q.info.works || []).some(w0 => same(w0, nw))) (q.info.works ||= []).push({ ...nw }); where = rs.map(q => q.info.name).join(', '); multi.clear(); }
-    const c = cur; if (x && x.fi >= 0) cur = x.fi; log(`공사·하자보증 ${x ? '고침' : '등록'}: ${where} — ${nw.t}${nw.e ? ' (보증 ~' + nw.e + ')' : ''}`); cur = c; save(); render();
+    if (pdf0 && (!pdf || pdf.id !== pdf0.id)) pdfDrop(pdf0.id);   // 바꾼 옛 보증서는 다른 기록이 안 쓰면 지운다
+    const c = cur; if (x && x.fi >= 0) cur = x.fi; log(`공사·하자보증 ${x ? '고침' : '등록'}: ${where} — ${nw.t}${nw.e ? ' (보증 ~' + nw.e + ')' : ''}${pdf && (!pdf0 || pdf.id !== pdf0.id) ? ' · 보증서 PDF 올림' : !pdf && pdf0 ? ' · 보증서 뺌' : ''}`); cur = c; save(); render();
   };
   dlg.showModal();
 }
 async function wkDelMany(ids) {   // 묶음 통째로 지우기 — 같은 배열 안에서는 뒤 번호부터 지워 앞 번호가 밀리지 않게
   if (ro()) return; applyRemote(); const xs = ids.map(wkGet).filter(Boolean); if (!xs.length || !await ask(`"${xs[0].w.t}" 기록을 ${xs.length}곳 모두 지웁니다. 계속할까요?\n\n${xs.map(x => x.where).join('\n')}`)) return;
-  for (const x of xs.sort((a, b) => b.n - a.n)) x.arr.splice(x.n, 1); const c = cur; if (xs[0].fi >= 0) cur = xs[0].fi; log(`공사·하자보증 지움: ${xs[0].where} 외 ${xs.length - 1}곳 — ${xs[0].w.t}`); cur = c; save(); render();
+  for (const x of xs.sort((a, b) => b.n - a.n)) x.arr.splice(x.n, 1); for (const x of xs) if (x.w.pdf) pdfDrop(x.w.pdf.id); const c = cur; if (xs[0].fi >= 0) cur = xs[0].fi; log(`공사·하자보증 지움: ${xs[0].where} 외 ${xs.length - 1}곳 — ${xs[0].w.t}`); cur = c; save(); render();
 }
 async function wkDel(id) {
   if (ro()) return; applyRemote(); const x = wkGet(id); if (!x || !await ask(`"${x.w.t}" (${x.where}) 기록을 지웁니다. 계속할까요?`)) return;
-  x.arr.splice(x.n, 1); const c = cur; if (x.fi >= 0) cur = x.fi; log(`공사·하자보증 지움: ${x.where} — ${x.w.t}`); cur = c; save(); render();
+  x.arr.splice(x.n, 1); if (x.w.pdf) pdfDrop(x.w.pdf.id); const c = cur; if (x.fi >= 0) cur = x.fi; log(`공사·하자보증 지움: ${x.where} — ${x.w.t}`); cur = c; save(); render();
 }
 let wkView = 'on', wkKind = '', wkMore = new Set(), wkBy = '';   // wkBy = '' 기한 순 / 'co' 업체별(사용자 요청 2026-11-28)   // wkKind = '' 전체 / '공사' / '물품', wkMore = 자세히 펼친 묶음   // 목록에서 보증 중(만료일을 안 적은 것 포함) / 만료 / 전체
 // 목록 창의 추가 칸: 건물 → 층(또는 건물 전체) → 실(또는 층 전체). lv 0 = 창을 열 때, 1 = 건물을 바꿨을 때, 2 = 층을 바꿨을 때
@@ -1870,12 +1893,13 @@ function renderWks() {
       return `<tr class="cohead"><td colspan="9"><b>${c ? '🏢 ' + esc(nm) : '업체 미입력'}</b>${alt.length ? `<small class="coalt" title="같은 업체로 보고 합쳤습니다">(${alt.map(esc).join(', ')} 포함)</small>` : ''}${tel ? ` <a href="tel:${esc(tel.replace(/[^0-9+]/g, ''))}" class="noprint">📞 ${esc(tel)}</a><span class="pronly"> ${esc(tel)}</span>` : ''}<small>${gs.length}건 · ${n}곳${soon ? ` · 임박 ${soon}건` : ''}</small></td></tr>`; };
   }
   $('wkRows').innerHTML = list.length ? `<div class="scroll"><table><thead><tr><th>상태</th><th>만료일</th><th>위치</th><th>구분</th><th>이름</th><th>공종</th><th>업체</th><th>준공·납품일</th><th class="noprint"></th></tr></thead><tbody>${GE.map(g => coHead(g) + (([k, xs]) => { const x = xs[0], w = x.w, s = wkSt(w), many = xs.length > 1, gid = encodeURIComponent(k), more = many && wkMore.has(k), ids = xs.map(wkId);
-    return `<tr data-wk="${wkId(x)}" class="${s}${many ? ' grp' : ''}" title="${many ? '자세히 보기를 눌러 들어간 곳을 봅니다' : '눌러서 이 위치로 가기'}"><td class="st">${WK_LBL[s]}</td><td class="we">${esc(w.e || '')}</td><td class="wh">${many ? `<span class="wsh">${esc(x.where)} <b>외 ${xs.length - 1}곳</b></span><span class="wfl">${xs.map(y => esc(y.where)).join('<br>')}</span>` : esc(x.where)}${more ? `<span class="wml noprint">${xs.map(y => `<span class="wmi"><a href="#" data-wkgo="${wkId(y)}">${esc(y.where)}</a><button type="button" data-wkdel="${wkId(y)}" title="이곳만 지우기">빼기</button></span>`).join('')}<button type="button" class="wm-add" data-wkaddto="${wkId(x)}" title="같은 내용으로 다른 실·층을 더 넣습니다">＋ 실 추가</button></span>` : ''}</td><td class="wk">${esc(w.kind || '')}</td><td class="wn"><b><span class="noprint">${(w.kind || '공사') === '물품' ? '📦' : '🔧'} </span>${esc(w.t)}</b></td><td class="wty">${esc(w.type || '')}</td><td class="wco">${esc(w.co || '')}${w.tel ? ' ' + esc(w.tel) : ''}</td><td class="wd">${esc(w.d || '')}</td><td class="noprint wb" style="white-space:nowrap">${many ? `<button data-wkmore="${gid}">${more ? '접기 ▴' : `자세히 보기 (${xs.length}곳) ▾`}</button>` : `<button data-wkaddto="${wkId(x)}" title="같은 내용으로 다른 실·층을 더 넣습니다">＋ 실 추가</button>`}<button data-wkedit="${wkId(x)}"${many ? ` data-wkg="${encodeURIComponent(JSON.stringify(ids.slice(1)))}" title="${xs.length}곳을 같이 고칩니다"` : ''}>고침</button> <button data-wkdel="${wkId(x)}"${many ? ` data-wkg="${encodeURIComponent(JSON.stringify(ids.slice(1)))}" title="${xs.length}곳 모두 지웁니다"` : ''}>${many ? '모두 지움' : '지움'}</button></td></tr>`; })(g)).join('')}</tbody></table></div>`
+    return `<tr data-wk="${wkId(x)}" class="${s}${many ? ' grp' : ''}" title="${many ? '자세히 보기를 눌러 들어간 곳을 봅니다' : '눌러서 이 위치로 가기'}"><td class="st">${WK_LBL[s]}</td><td class="we">${esc(w.e || '')}</td><td class="wh">${many ? `<span class="wsh">${esc(x.where)} <b>외 ${xs.length - 1}곳</b></span><span class="wfl">${xs.map(y => esc(y.where)).join('<br>')}</span>` : esc(x.where)}${more ? `<span class="wml noprint">${xs.map(y => `<span class="wmi"><a href="#" data-wkgo="${wkId(y)}">${esc(y.where)}</a><button type="button" data-wkdel="${wkId(y)}" title="이곳만 지우기">빼기</button></span>`).join('')}<button type="button" class="wm-add" data-wkaddto="${wkId(x)}" title="같은 내용으로 다른 실·층을 더 넣습니다">＋ 실 추가</button></span>` : ''}</td><td class="wk">${esc(w.kind || '')}</td><td class="wn"><b><span class="noprint">${(w.kind || '공사') === '물품' ? '📦' : '🔧'} </span>${esc(w.t)}</b>${pdfA(w)}</td><td class="wty">${esc(w.type || '')}</td><td class="wco">${esc(w.co || '')}${w.tel ? ' ' + esc(w.tel) : ''}</td><td class="wd">${esc(w.d || '')}</td><td class="noprint wb" style="white-space:nowrap">${many ? `<button data-wkmore="${gid}">${more ? '접기 ▴' : `자세히 보기 (${xs.length}곳) ▾`}</button>` : `<button data-wkaddto="${wkId(x)}" title="같은 내용으로 다른 실·층을 더 넣습니다">＋ 실 추가</button>`}<button data-wkedit="${wkId(x)}"${many ? ` data-wkg="${encodeURIComponent(JSON.stringify(ids.slice(1)))}" title="${xs.length}곳을 같이 고칩니다"` : ''}>고침</button> <button data-wkdel="${wkId(x)}"${many ? ` data-wkg="${encodeURIComponent(JSON.stringify(ids.slice(1)))}" title="${xs.length}곳 모두 지웁니다"` : ''}>${many ? '모두 지움' : '지움'}</button></td></tr>`; })(g)).join('')}</tbody></table></div>`
     : `<p class="hint">${all.length ? (wkView === 'exp' ? '보증 기간이 끝난 기록이 없습니다.' : '보증 중인 기록이 없습니다.') : '아직 적은 것이 없습니다.'}</p>`;
 }
 $('wkJump').onclick = () => { fillWkNew(); $('wkList').showModal(); renderWks(); $('wkList').scrollTop = 0; };
 $('wkClose').onclick = () => $('wkList').close();
 $('wkList').onclick = e => {
+  if (e.target.closest('a.wk-pdf')) return;   // 보증서 PDF는 그냥 열기(줄 누르기로 넘기지 않음)
   if (e.target === $('wkList')) return $('wkList').close();   // 창 바깥(어두운 곳)을 누르면 닫기
   const d = e.target.dataset, gr = d.wkg ? JSON.parse(decodeURIComponent(d.wkg)) : null;
   if (d.wkaddto != null) { if (ro()) return; const y = wkGet(d.wkaddto); if (!y) return; const { b, fl, ...t } = y.w; return wkOpen(null, [], null, null, t); }   // 같은 내용으로 실 추가 → 저장하면 같은 묶음에 들어간다
@@ -2626,6 +2650,7 @@ $('panel').addEventListener('change', e => {   // 사용일정 입력: 반복을
   if (e.target.id !== 'sc-rep' && e.target.id !== 'sc-d') return; repOpts('sc-'); const on = !!$('sc-rep').value; $('sc-until').hidden = document.querySelector('.sc-untl').hidden = !on;
   $('sc-until').min = $('sc-d').value; if (on && (!$('sc-until').value || $('sc-until').value < $('sc-d').value)) $('sc-until').value = addD($('sc-d').value, $('sc-rep').value[0] === 'm' ? 182 : 84); });
 $('panel').onclick = async e => {
+  if (e.target.closest('a.wk-pdf')) return;   // 보증서 PDF 열기
   { const h = e.target.closest('[data-fold]'); if (h) { const k = h.dataset.fold, sec = h.closest('.fsec');   // 칸 접기: 제목 줄의 단추(+ 추가)를 누르면 펴기만 하고 원래 일을 한다
       if (!e.target.closest('button')) return foldSet(k, !sec.classList.contains('folded')); if (sec.classList.contains('folded')) foldSet(k, false); } }
   const d = e.target.dataset; if (d.close != null) { sel = null; return render(); }
