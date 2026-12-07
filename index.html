@@ -283,7 +283,7 @@
   :is(#reqDlg, #wkList, #phDlg) .sec-head { position:relative; padding-right:36px; } :is(#reqDlg, #wkList, #phDlg) .p-close { top:-4px; right:-6px; } :is(#reqDlg, #wkList, #phDlg) h2 { margin:0; }
   #reqDlg #reqList .scroll { max-height:calc(100vh - 200px); }
   @media (pointer:coarse) and (max-width: 960px) { #scDlg { width:100vw; max-width:100vw; height:100%; max-height:100%; margin:0; min-width:0; border:0; border-radius:0; padding:16px 14px; } #scDlg .p-close { width:40px; height:40px; font-size:26px; top:-6px; right:-4px; } #scView { display:flex; max-width:100%; overflow-x:auto; } #scDay, .sn-card :is(input, select, textarea), .sc-form :is(input, select, textarea) { font-size:16px; } .sn-card { max-width:none; padding:12px; } #scDlg .sec-head { gap:8px; }
-    #scList .sc-row { grid-template-columns:1fr; gap:1px; }
+    #scList .sc-row { grid-template-columns:1fr; gap:1px; } #scList .sc-row .wt { grid-column:1; }   /* 휴대폰: 시간·위치·내용을 위아래로. 내용 칸이 둘째 칸에 묶여 있어 보이지 않는 둘째 칸이 생기며 위치·내용이 오른쪽으로 밀리던 것 고침(사용자 화면 2026-12-07) */
     #reqDlg, #wkList { width:100vw !important; max-width:100vw; height:100%; max-height:100%; margin:0; min-width:0; border:0; border-radius:0; padding:16px 14px; }
     .sheet-head { flex-wrap:wrap; } #sheetTitle { white-space:nowrap; } #sheetSub { flex:1 1 100%; order:3; }   /* 제목이 세로로 한 글자씩 쪼개지지 않게: 제목·에어컨 대수 한 줄, 안내는 아랫줄 */
     #doneDlg { min-width:0; width:calc(100vw - 32px); box-sizing:border-box; } #doneDlg input[type=date] { font-size:16px; flex:1; }
