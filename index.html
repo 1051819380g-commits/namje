@@ -892,6 +892,7 @@ const doorsOf = f => (DOORS[f.bld] || []).filter(d => (d[6] || '1층') === f.nam
 const SITE = { [HS1]: [.9659, .2588, -.2588, .9659, -125.09, -159.01], [HS2]: [0, -1, 1, 0, -175.81, -55.86], [GYM]: [1, 0, 0, 1, -280.88, -77.14], [LIB]: [1, 0, 0, 1, -280.88, -77.14], [MS1]: [-1, 0, 0, -1, -189.73, -169.91], [MS2]: [0, 1, -1, 0, -210.69, -218.84],
   [B6]: [1, 0, 0, 1, -167.75, -188.32],   // 배치도 값(-166.45)에서 1.3m 옆으로 옮김: 도구의 신관 가운데 뒤쪽 실(화장실 자리)이 배치도 테두리보다 넓게 그려져 6호동과 1m쯤 겹쳤다
   [B5]: [.861, .508, -.508, .861, -108.91, -165.32], [B8]: [1, 0, 0, 1, -296.99, -152.62] };   // 부속 건물: 6호동은 신관 아래, 5호동은 신관 왼쪽 날개 바깥(30° 기울어 있음), 8호동은 테니스장 옆
+const SITE_C = [-180, -130];   // 전체 배치를 돌리는 가운데(학교 땅 좌표) — 학교마다 다르다(2026-12-09 타교용으로 따로 뺌)
 const ST = '계단실';
 // 신관 지하 1층(급식소): 2016 배치도의 지하 1층 평면도 기준. 복도 없이 폭 전체(10.7m)를 쓰고,
 // 식당은 왼쪽 날개 → 가운데 → 오른쪽 날개 18m까지 이어진 한 공간이라 세 조각으로 나눠 넣는다.
@@ -1386,7 +1387,7 @@ let siteEv = [];
 // 전체 배치의 자리 잡기(다시 그리지 않고 속성만 바꾼다). 건물마다 대지 위치로 옮기고(SITE) → 대지 가운데 C를 축으로 돌리고(rotDeg) → 눕힌다(tilt).
 // 층 높이는 "층 간격". 순서는 모든 건물을 통틀어 낮은 층부터, 같은 층끼리는 뒤에 있는 것부터(위에서 보면 높은 층이 늘 낮은 층을 가린다). 지하 → 바닥 → 지상.
 function poseSite() {
-  const svg = $('plan'), S = tilt, V = Math.sqrt(1 - S * S) / 0.866, T = 1.2 * V, gap = +$('gapR').value * V, C = [-180, -130];
+  const svg = $('plan'), S = tilt, V = Math.sqrt(1 - S * S) / 0.866, T = 1.2 * V, gap = +$('gapR').value * V, C = SITE_C;
   const th = rotDeg * Math.PI / 180, co = Math.cos(th), si = Math.sin(th), mx = `matrix(1 0 0 ${S} 0 0) rotate(${rotDeg.toFixed(2)} ${C[0]} ${C[1]})`;
   const turn = (M, x, y) => { const sx = M[0] * x + M[2] * y + M[4] - C[0], sy = M[1] * x + M[3] * y + M[5] - C[1]; return [C[0] + sx * co - sy * si, C[1] + sx * si + sy * co]; };
   let R = 0, lo = 0, hi = 0; const labOf = {}, fs = [];   // R = 대지 가운데에서 가장 먼 모서리까지. 보이는 범위를 이 원으로 잡으면 돌려도 도면이 출렁이지 않는다.
@@ -1470,7 +1471,7 @@ function renderPlan() {
     : view === 'use' ? Object.entries(USES).map(([u, c]) => `<span><span class="sw" style="background:${c}"></span>${u}</span>`).join('')
     : `<span><span class="sw" style="background:${AC_FILL.on}"></span>에어컨 있음</span><span><span class="sw" style="background:${AC_FILL.off}"></span>에어컨 없음</span><span><span class="sw" style="background:${AC_FILL.na}"></span>대상 아님</span>`;
   $('legend').innerHTML += '<span><svg viewBox="-1.5 -0.2 3 1.6" width="26" height="14" style="vertical-align:-2px;margin-right:4px"><g class="door"><path class="leaf" d="M-1.2 0v1.2M1.2 0v1.2"/><path class="arc" d="M-1.2 1.2A1.2 1.2 0 0 0 0 0A1.2 1.2 0 0 0 1.2 1.2"/></g></svg>건물 출입구</span>';
-  if (site) $('legend').innerHTML += '<span style="margin-left:auto"><span class="sw hs"></span>고등학교</span><span><span class="sw msw"></span>중학교</span>';
+  if (site && SCHOOL.groups.length > 1) $('legend').innerHTML += SCHOOL.groups.map((g, i) => `<span${i ? '' : ' style="margin-left:auto"'}><span class="sw ${g.k === 'ms' ? 'msw' : 'hs'}"></span>${esc(g.name)}</span>`).join('');   // 학교 묶음 색 안내(학교 설정 groups에서 — 2026-12-09 타교용)
   // 층 하나 보기에서 납작한 건물(고등학교 본관 등)은 도면 상자가 너무 얇다 → 높이가 폭의 23%는 되도록 위아래에 같은 만큼 여유를 둔다(사용자 요청 2026-11-30)
   const padY = !site && !allView ? Math.max(0, (w * .23 - (h + 2.4)) / 2) : 0;
   if (view === 'cctv' && ro() || role === 'teacher' && ['ac', 'work'].includes(view)) view = 'use';   // 교원: 에어컨·하자보증·CCTV 보기는 없다(사용자 요청 2026-11-30)
@@ -3049,6 +3050,7 @@ $('itDlg').onclose = async () => { if ($('itDlg').returnValue !== 'ok') return; 
 
 // 자체 점검: 벽을 허물었다 다시 세워도 면적 합과 실 수가 그대로여야 한다
 (function selfCheck() {
+  if (!defaults0().floors.some(f => f.bld === HS1)) return;   // 아래 점검은 남제 도면 전용 — 다른 학교 도면(타교용 묶음)에서는 건너뛴다(2026-12-09)
   console.assert(siteEvac().length >= 12, '바깥 대피 동선이 안 잡힘');
   { const d0 = defaults(); for (const [b, n] of [[HS2, '2층'], [HS1, '3층'], [HS1, '1층'], [MS2, '1층'], [MS1, '2층'], [GYM, '2층'], [LIB, '4층']]) { const f0 = d0.floors.find(x => x.bld === b && x.name === n), rs = roomsOf(f0), e = evacRoutes(f0, rs);
     const miss = rs.filter(r => r.info.use !== '공용' && !(e && e.dist[r.key] > 0)).map(r => r.info.name); console.assert(!miss.length, b + ' ' + n + ' 대피 동선 없는 실: ' + miss.join(', ')); } }
