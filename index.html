@@ -2117,6 +2117,7 @@ async function pwCheck() {
   pwChecking = true; ok.disabled = true; show('확인 중…');
   try { for (const c of [...new Set([t.toUpperCase(), t, t.toLowerCase()])]) for (const kind of ['sec', 'pub']) {
       const r = await fetch(`${DB}/${kind}/${encodeURIComponent(c)}.json?shallow=true`); if (r.ok && await r.json()) { show(''); return $('pwDlg').close('ok'); } }
+    if (await firstRun(t)) { show(''); return $('pwDlg').close('ok'); }   /* 새 학교: 자료가 하나도 없으면 이 암호로 처음 시작할지 묻는다(firstRun) */
     show('암호가 틀렸습니다 — 다시 넣어 주세요.', 1); i.select(); }
   catch (e) { show(''); $('pwDlg').close('ok'); }   // 확인 자체가 안 되면(연결 문제) 예전처럼 닫고 잇기를 시도한다
   finally { pwChecking = false; ok.disabled = false; }
@@ -2258,6 +2259,16 @@ function tryMain(kind) {
     if (first || !typing()) applyRemote(); if (first) { listenReq(); render(); wipeOldReqs(); purgeOldReqs(); if (role === 'admin' && new URLSearchParams(location.search).has('rq')) { history.replaceState(null, '', location.pathname + location.hash); setTimeout(() => $('reqJump').click(), 900); } } syncMsg(syncOn()); };
   me.addEventListener('put', on); me.addEventListener('patch', on);
   me.onerror = () => { if (es !== me) return; if (!got) return none(); syncMsg('함께 쓰기: 연결 끊김, 다시 잇는 중…'); };
+}
+// 새 학교 처음 시작(타교용, 사용자 요청 2026-12-09): 학교 자료(공개 사본 open)가 아직 하나도 없을 때만, 넣은 암호를 행정실 암호로 하여 지금 도면을 sec/<암호>에 처음 올린다.
+// Firebase 규칙이 행정실 암호가 아닌 자리는 막으므로 틀린 암호면 올라가지 않는다. 이미 쓰고 있는 학교(open이 있음)에서는 묻지도 않는다.
+async function firstRun(t) {
+  if (!DB || !KEYOK.test(t || '')) return false;
+  try { const o = await (await fetch(DB + '/open.json')).json(); if (o && o.s) return false; } catch (e) { return false; }
+  if (!await ask(`아직 이 학교 자료가 없습니다.\n「${t}」를 행정실 암호로 하여 새로 시작할까요?\n(Firebase 규칙에 넣은 행정실 암호와 똑같아야 합니다)`, { ok: '새로 시작', title: '처음 시작', danger: false })) return false;
+  const now = Date.now(), r = await fetch(DB + '/.json', { method: 'PATCH', body: JSON.stringify({ ['sec/' + t]: { s: JSON.stringify(state), t: now }, ['gate/' + t]: now }) }).catch(() => null);
+  if (!r || !r.ok) return false;
+  return true;   // 올렸으면 암호 창이 'ok'로 닫히며 평소처럼 이 자리를 찾아 잇는다
 }
 // 보수요청 듣기(교원 암호 자리). 한 건씩 바뀐 것도 받는다.
 function listenReq() {
