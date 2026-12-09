@@ -7,7 +7,7 @@ const MAX = 20 * 1024 * 1024;
 const KEYOK = /^[A-Za-z0-9_-]{1,80}$/;
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 const b64u = b => { let s = ''; for (const x of new Uint8Array(b)) s += String.fromCharCode(x); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
-const isAdmin = async pw => KEYOK.test(pw || '') && (await (await fetch(`${DB}/sec/${pw}.json?shallow=true`)).json().catch(() => null)) != null;
+const isAdmin = async pw => { if (!KEYOK.test(pw || '')) return false; const r = await fetch(`${DB}/sec/${pw}.json?shallow=true`); return r.ok && (await r.json().catch(() => null)) != null; };   // r.ok: 규칙이 읽기를 막으면 오류 글({error})이 와서 행정실로 잘못 볼 수 있어 막음(2026-12-09)
 const idOf = params => { const p = params && params.path; const id = Array.isArray(p) ? p[0] : p; return KEYOK.test(id || '') ? id : ''; };
 
 export async function onRequestPost({ request, env }) {

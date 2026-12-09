@@ -510,6 +510,7 @@
     #printStack h3 { margin:0 0 1mm; font-size:13pt; color:var(--accent); }
     #printStack svg { display:block; width:100%; max-height:125mm; }
   }
+  #credit { position:fixed; left:8px; bottom:6px; z-index:4; font-size:11px; color:var(--sub); background:rgba(255,255,255,.8); padding:1px 6px; border-radius:6px; pointer-events:none; letter-spacing:-.2px; }   /* 만든 사람 표시(사용자 요청 2026-12-09). 누르기를 막지 않게 pointer-events:none */
 </style>
 </head>
 <body>
@@ -573,6 +574,7 @@
   </div>
   <aside class="card" id="panel"></aside>
 </main>
+<div id="credit" class="noprint">제작. 창원남고등학교 윤준호 주무관</div>
 <dialog class="secdlg" id="dlgTbl"><div class="sec-head"><h2 id="tblTitle"></h2><div id="sum" class="sum"></div><span class="grp push noprint"><button id="tblCsv" title="지금 보이는 면적표를 엑셀에서 열리는 파일(CSV)로 내려받습니다">엑셀로 내보내기</button><button id="tblPrint" title="지금 보이는 면적표를 인쇄합니다">인쇄</button></span><button class="p-close" data-dclose aria-label="닫기" title="닫기 (Esc)">×</button></div><div id="tbl" class="scroll"></div>
   <p class="hint note">면적은 도면의 벽 중심선 치수로 계산한 값이라 건축물대장과 조금 다를 수 있습니다.</p>
 </dialog>

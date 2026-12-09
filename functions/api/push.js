@@ -71,7 +71,7 @@ async function sendAll(env, msg) {
   return { ok, gone, fail, n: list.keys.length };
 }
 
-const isAdmin = async pw => KEYOK.test(pw || '') && (await (await fetch(`${DB}/sec/${pw}.json?shallow=true`)).json().catch(() => null)) != null;
+const isAdmin = async pw => { if (!KEYOK.test(pw || '')) return false; const r = await fetch(`${DB}/sec/${pw}.json?shallow=true`); return r.ok && (await r.json().catch(() => null)) != null; };   // r.ok: 규칙이 읽기를 막으면 오류 글({error})이 와서 행정실로 잘못 볼 수 있어 막음(2026-12-09)
 const subKey = async ep => 'sub:' + b64u(await crypto.subtle.digest('SHA-256', enc.encode(ep))).slice(0, 32);
 
 export async function onRequestGet({ env }) {
