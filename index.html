@@ -239,6 +239,18 @@
   .sn-card :is(input, select, textarea):focus, .sc-form :is(input, select, textarea):focus { outline:none; border-color:#6f95d6; background:var(--surface); box-shadow:0 0 0 3px rgba(59,111,209,.15); }
   .sn-card textarea, .sc-form textarea { resize:vertical; } .sn-act { display:flex; gap:8px; justify-content:flex-end; padding-top:2px; } .sn-act button { padding:7px 18px; border-radius:8px; }
   .sc-form { gap:8px !important; padding:12px !important; border-radius:10px !important; } .sc-form .rb button { padding:6px 16px; border-radius:8px; }
+  /* 사용일정 달력(사용자 요청 2026-12-10): 한 달 칸, 날을 누르면 아래에 그날 일정 */
+  .sc-cal-h { display:flex; align-items:center; gap:6px; margin:12px 0 8px; } .sc-cal-h b { font-size:16px; min-width:112px; text-align:center; } .sc-cal-h button { padding:4px 10px; } .sc-cal-h .sp { flex:1; }
+  .sc-cal { display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); border-top:1px solid var(--line); border-left:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  .sc-cal > div { border-right:1px solid var(--line); border-bottom:1px solid var(--line); min-height:86px; padding:3px 4px; font-size:11.5px; min-width:0; cursor:pointer; background:var(--surface); }
+  .sc-cal > .wd { min-height:0; padding:4px; text-align:center; font-weight:700; color:var(--sub); background:#f6f8fb; cursor:default; } .sc-cal > .wd.su, .sc-cal .su .dn { color:#d13b3b; } .sc-cal > .wd.sa, .sc-cal .sa .dn { color:#2b62c9; }
+  .sc-cal .out { background:#fafbfc; } .sc-cal .out .dn { opacity:.4; } .sc-cal .dn { font-weight:700; font-size:12px; } .sc-cal .td .dn { display:inline-block; min-width:20px; text-align:center; color:#fff !important; background:#3b6fd1; border-radius:10px; }
+  .sc-cal .pk { outline:2px solid #3b6fd1; outline-offset:-2px; background:#f2f6ff; } .sc-cal > div:not(.wd):hover { background:#f5f8fe; }
+  .sc-cal .ev { display:block; margin-top:2px; padding:0 4px; border-radius:4px; background:#e3ecfd; color:#1f3f7a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .sc-cal .ev.ps { background:#eef0f3; color:var(--sub); } .sc-cal .more { display:block; color:var(--sub); font-size:11px; margin-top:1px; }
+  .sc-cal .cnt { display:none; }
+  @media (min-width: 701px) { #scDlg:has(.sc-cal) { width:min(1000px, 96vw); max-width:min(1000px, 96vw); } }   /* 달력 보기에서는 칸에 실 이름이 보이게 창을 넓힌다 */
+  .sc-cal .ev b { font-weight:700; margin-right:3px; }
+  @media (max-width: 700px) { .sc-cal > div { min-height:52px; } .sc-cal .ev, .sc-cal .more { display:none; } .sc-cal .cnt { display:block; margin-top:4px; text-align:center; } .sc-cal .cnt i { display:inline-block; min-width:18px; padding:0 4px; border-radius:9px; background:#3b6fd1; color:#fff; font-style:normal; font-size:11px; } }
   #scList .sc-date { margin:14px 0 4px; font-size:14px; font-weight:700; } #scList .sc-date em { font-style:normal; font-size:11px; color:#fff; background:#3b6fd1; border-radius:8px; padding:1px 7px; margin-left:6px; }
   #scList .sc-row { display:grid; grid-template-columns:118px minmax(0, 1fr); gap:4px 12px; padding:7px 10px; border:1px solid var(--line); border-left:3px solid #3b6fd1; border-radius:6px; margin-top:5px; cursor:pointer; font-size:13px; line-height:1.5; } #scList .sc-row:hover { background:#f5f8fe; }
   #scList .sc-row.past { border-left-color:var(--line-strong); color:var(--sub); } #scList .sc-row .tm { font-weight:700; white-space:nowrap; } #scList .sc-row .tm small { font-size:11px; } #scList .sc-row .wh { color:var(--sub); } #scList .sc-row .wt { grid-column:2; word-break:break-all; white-space:pre-wrap; } #scList .sc-row .wt b { color:var(--ink); }
@@ -583,7 +595,7 @@
   <!-- 도면 출처: 면적은 벽 중심선 치수 기준입니다. 신관(V자형)은 지음건축 2021 평면도(기둥 간격 4m, 깊이 8m), 본관(1자형)은 2016 배치도(교실 9.0m×7.2m)를 따랐습니다. 건축물대장 면적과 조금 다를 수 있습니다. 신관 가운데 부분(홀, 계단, 화장실 등)은 도면에서 잰 어림값이니 실을 눌러 면적을 직접 고치세요. 신관 지하 1층(급식소)은 2016 배치도의 지하 1층 평면도를 따랐고, 본관 2·3층은 1층 도면을 본뜬 추정 배치입니다. 강당과 도서관동은 2023 외벽개선공사 도면(1/200)의 기둥 간격 치수로 잡았고 실 경계는 어림값입니다. 중학교 구관은 2023 교실천장교체 도면, 중학교 본관은 2022 환경개선 도면의 기둥 간격(4.5m)을 따랐습니다. -->
 </dialog>
 
-<dialog id="scDlg"><div class="sec-head"><h2>📅 사용일정 <span id="scCnt" class="hint"></span></h2><div class="seg" id="scView"><button data-sv="today">오늘</button><button data-sv="week">이번 주</button><button data-sv="next">앞으로</button><button data-sv="past">지난 일정</button></div><label class="sc-pick" title="이 날짜만 보기">📅<input type="date" id="scDay" aria-label="날짜 고르기"></label><button class="p-close" id="scClose" aria-label="닫기" title="닫기 (Esc)">×</button></div><details id="scNew" class="noprint"><summary>＋ 사용일정 등록</summary><div class="sn-card">
+<dialog id="scDlg"><div class="sec-head"><h2>📅 사용일정 <span id="scCnt" class="hint"></span></h2><div class="seg" id="scView"><button data-sv="today">오늘</button><button data-sv="week">이번 주</button><button data-sv="next">앞으로</button><button data-sv="past">지난 일정</button><button data-sv="cal" title="한 달 달력으로 보기">🗓 달력</button></div><label class="sc-pick" title="이 날짜만 보기">📅<input type="date" id="scDay" aria-label="날짜 고르기"></label><button class="p-close" id="scClose" aria-label="닫기" title="닫기 (Esc)">×</button></div><details id="scNew" class="noprint"><summary>＋ 사용일정 등록</summary><div class="sn-card">
   <div class="sn-f"><label for="sn-r">실</label><div class="sn-line"><select id="sn-b" aria-label="건물"></select><select id="sn-f" aria-label="층"></select><select id="sn-r" aria-label="실"></select></div></div>
   <div class="sn-f"><label for="sn-d">날짜</label><input type="date" id="sn-d"></div>
   <div class="sn-f"><label for="sn-s">시간</label><div class="sn-line"><input type="time" id="sn-s" step="600" aria-label="시작"><span class="sn-til">~</span><input type="time" id="sn-e" step="600" aria-label="끝"></div></div>
@@ -1556,18 +1568,41 @@ function scHtml(i, rk) {
   ${past.length ? `<button type="button" class="sc-pastbtn" data-scpast>${scPast === rk ? '지난 일정 접기' : `지난 일정 ${past.length}건 보기`}</button>${scPast === rk ? past.map(row).join('') : ''}` : ''}</div></div>`;
 }
 // 사용일정 목록(모든 실, 날짜별 — 사용자 요청 2026-11-28): 오늘 / 이번 주(오늘~일요일) / 앞으로 / 지난 일정 / 고른 날짜
-let scView = 'today', scDate = today();   // scDate = 일정 보기에서 칠할 날짜
+let scView = 'today', scDate = today(), scMon = today().slice(0, 7), scPick = today();   // scMon·scPick = 달력 보기의 달·고른 날   // scDate = 일정 보기에서 칠할 날짜
 const SC_FILL = { on: '#a9c8f7', off: '#f1f2f4' };
 $('acTot').addEventListener('click', e => { const v = e.target.dataset.scd; if (v == null) return; scDate = v === '0' ? today() : addD(scDate, +v); render(); });
 $('acTot').addEventListener('click', e => { const i = e.target.closest('.scdw') && $('scDate'); if (i && e.target !== i) { e.preventDefault(); try { i.showPicker(); } catch (er) { i.focus(); i.click(); } } });   // 요일이 붙은 날짜 글자를 누르면 달력이 열린다
 $('acTot').addEventListener('change', e => { if (e.target.id === 'scDate' && e.target.value) { scDate = e.target.value; render(); } });
 function scAllList() { const out = []; state.floors.forEach((f, fi) => { for (const r of roomsOf(f)) (r.info.sched || []).forEach((q, n) => out.push({ f, fi, r, q, n })); }); return out; }
+function scRowHtml({ f, fi, r, q }, t) {   // 목록 한 줄(달력 아래 그날 목록에도 씀)
+  return `<div class="sc-row${q.d < t ? ' past' : ''}" data-f="${fi}" data-k="${r.key}" title="눌러서 이 실로 가기"><span class="tm">${esc(q.s)}–${esc(q.e)}${q.rep ? ` <small title="${repLbl(q)}">🔁</small>` : ''}</span><span class="wh">${esc(f.bld)} ${esc(f.name)} <b style="color:var(--ink)">${esc(r.info.name)}</b></span><span class="wt">${q.who ? `<b>${esc(q.who)}</b>` : ''}${q.who && q.t ? ' · ' : ''}${esc(q.t || '')}</span></div>`;
+}
+// 달력 보기(사용자 요청 2026-12-10): 일~토 한 달. 칸에는 시간·실 이름(휴대폰은 건수만), 날을 누르면 아래에 그날 일정 목록
+function renderScCal(all, t) {
+  const [y, m] = scMon.split('-').map(Number), first = new Date(y, m - 1, 1), start = addD(ymd(first), -first.getDay()), last = new Date(y, m, 0), end = addD(ymd(last), 6 - last.getDay());
+  const by = {}; for (const x of all) for (const d of scDates(x.q, start, end)) (by[d] ||= []).push({ ...x, q: { ...x.q, d } });
+  for (const d in by) by[d].sort((a, b) => scSort(a.q, b.q));
+  const n = Object.entries(by).filter(([d]) => d.slice(0, 7) === scMon).reduce((a, [, v]) => a + v.length, 0);
+  $('scCnt').textContent = `${y}년 ${m}월 ${n}건 · 오늘 ${all.filter(x => scOn(x.q, t)).length}건`;
+  let h = `<div class="sc-cal-h"><button type="button" data-scm="-1" title="지난달">‹</button><b>${y}년 ${m}월</b><button type="button" data-scm="1" title="다음 달">›</button><span class="sp"></span><button type="button" data-scm="0">오늘</button></div><div class="sc-cal">`;
+  h += [...WD].map((w, i) => `<div class="wd${i === 0 ? ' su' : i === 6 ? ' sa' : ''}">${w}</div>`).join('');
+  for (let d = start, i = 0; d <= end; d = addD(d, 1), i++) {
+    const ev = by[d] || [], cls = [d.slice(0, 7) !== scMon && 'out', d === t && 'td', d === scPick && 'pk', i % 7 === 0 && 'su', i % 7 === 6 && 'sa'].filter(Boolean).join(' ');
+    h += `<div class="${cls}" data-scpick="${d}" title="${scDay(d)}${ev.length ? ` · ${ev.length}건` : ''}"><span class="dn">${+d.slice(8)}</span>`
+      + ev.slice(0, 3).map(x => `<span class="ev${d < t ? ' ps' : ''}" title="${esc(x.q.s)}–${esc(x.q.e)} ${esc(x.r.info.name)}${x.q.who ? ' · ' + esc(x.q.who) : ''}${x.q.t ? ' · ' + esc(x.q.t) : ''}"><b>${esc(x.q.s)}</b>${esc(x.r.info.name)}</span>`).join('')
+      + (ev.length > 3 ? `<span class="more">+${ev.length - 3}건</span>` : '') + (ev.length ? `<span class="cnt"><i>${ev.length}</i></span>` : '') + '</div>';
+  }
+  const pk = by[scPick] || [];
+  h += `</div><div class="sc-date">${scDay(scPick)}${scPick === t ? '<em>오늘</em>' : ''} <span class="hint" style="font-weight:400">${pk.length}건</span></div>` + (pk.map(x => scRowHtml(x, t)).join('') || '<p class="hint">이날 잡힌 사용일정이 없습니다.</p>');
+  $('scList').innerHTML = h;
+}
 function renderScList() {
   const t = today(), all = scAllList(), wd = new Date(t + 'T00:00').getDay(), sun = new Date(new Date(t + 'T00:00').getTime() + (wd ? 7 - wd : 0) * 864e5), p = n => String(n).padStart(2, '0'),
     weekEnd = `${sun.getFullYear()}-${p(sun.getMonth() + 1)}-${p(sun.getDate())}`, day = $('scDay').value;
   const [a, b] = scView === 'day' ? [day, day] : scView === 'today' ? [t, t] : scView === 'week' ? [t, weekEnd] : scView === 'next' ? [t, addD(t, 60)] : [addD(t, -60), addD(t, -1)];   // 앞으로·지난 일정은 60일
   const list = all.flatMap(x => scDates(x.q, a, b).map(d => ({ ...x, q: { ...x.q, d } }))).sort((p, q) => scView === 'past' ? scSort(q.q, p.q) : scSort(p.q, q.q));
   for (const b of $('scView').children) b.className = b.dataset.sv === scView ? 'on' : '';
+  if (scView === 'cal') { renderScCal(all, t); const nT = all.filter(x => scOn(x.q, t)).length; $('scJump').innerHTML = `📅 <span class="jx">사용</span>일정${nT ? ` <b>(${nT})</b>` : ''}`; return; }
   $('scCnt').textContent = `${scView === 'day' ? scDay(day) : { today: '오늘', week: '이번 주', next: '앞으로 60일', past: '지난 60일' }[scView]} ${list.length}건${scView === 'today' ? '' : ` · 오늘 ${all.filter(x => scOn(x.q, t)).length}건`}`;
   let last = '', h = '';
   for (const { f, fi, r, q, n } of list) {
@@ -1581,10 +1616,12 @@ function renderScList() {
 $('scJump').onclick = () => { scView = 'today'; $('scDay').value = ''; fillScNew(); renderScList(); $('scDlg').showModal(); $('scDlg').scrollTop = 0; };
 $('scClose').onclick = () => $('scDlg').close();
 $('scDlg').onclick = e => { if (e.target === $('scDlg')) return $('scDlg').close();
-  const v = e.target.dataset.sv; if (v) { scView = v; $('scDay').value = ''; return renderScList(); }
+  const v = e.target.dataset.sv; if (v) { scView = v; $('scDay').value = ''; if (v === 'cal') { scPick = today(); scMon = scPick.slice(0, 7); } return renderScList(); }
+  const mv = e.target.closest('[data-scm]'); if (mv) { const k = +mv.dataset.scm; if (!k) { scPick = today(); scMon = scPick.slice(0, 7); } else { const [y, m] = scMon.split('-').map(Number), x = new Date(y, m - 1 + k, 1); scMon = ymd(x).slice(0, 7); scPick = ymd(x); } return renderScList(); }   // 달력: 지난달·다음 달·오늘
+  const pk = e.target.closest('[data-scpick]'); if (pk) { scPick = pk.dataset.scpick; if (scPick.slice(0, 7) !== scMon) scMon = scPick.slice(0, 7); return renderScList(); }   // 달력: 날을 누르면 아래에 그날 일정
   const row = e.target.closest('#scList .sc-row'); if (!row) return;   // 입력칸 줄(.sc-form .sc-row)은 빼고 목록 줄만
   $('scDlg').close(); cur = +row.dataset.f; sel = row.dataset.k; site = false; allView = false; open = school(state.floors[cur].bld); render(); autoZoom(); $('planbox').scrollIntoView({ block: 'nearest' }); };   // 그 실이 있는 층으로 가서 정보 창을 연다
-$('scDay').onchange = () => { scView = $('scDay').value ? 'day' : 'today'; renderScList(); };
+$('scDay').onchange = () => { const d = $('scDay').value; if (scView === 'cal' && d) { scPick = d; scMon = d.slice(0, 7); $('scDay').value = ''; return renderScList(); } scView = d ? 'day' : 'today'; renderScList(); };   // 달력 보기에서는 그 달·그날로
 // 일정 하나 넣기(정보 창·목록 팝업 공용): v = {d, s, e, who, t, rep, until}. 잘못된 칸이 있으면 그 칸 이름을, 넣었거나 취소했으면 '' / 'cancel'을 돌려준다.
 async function scAdd(fi, key, v) {
   const { d, s: s0, e: e0, who, t, rep: rp } = v, until = rp ? v.until : '';
@@ -1621,7 +1658,7 @@ $('sn-cancel').onclick = () => { $('scNew').open = false; };
 $('sn-save').onclick = async () => {
   if (noReq()) return; const v = scVals('sn-'), bad = await scAdd(+$('sn-f').value, $('sn-r').value, v); if (bad === 'cancel') return; if (bad) { if (bad === 'room') fillScNew(2); else $('sn-' + bad).focus(); return; }
   $('sn-t').value = ''; $('sn-rep').value = ''; $('sn-until').hidden = $('sn-untl').hidden = true; $('scNew').open = false;
-  $('scDay').value = v.d; scView = 'day'; render();   // 방금 적은 날짜를 보여 준다
+  if (scView === 'cal') { scPick = v.d; scMon = v.d.slice(0, 7); } else { $('scDay').value = v.d; scView = 'day'; } render();   // 방금 적은 날짜를 보여 준다(달력 보기면 달력에서 그날을 고른다)
 };
 
 async function scSkip(n) {   // 반복 일정에서 다음 한 번만 뺀다(그날 쉬는 날 등)
