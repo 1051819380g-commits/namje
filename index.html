@@ -1613,12 +1613,12 @@ function renderScList() {
   const nToday = all.filter(x => scOn(x.q, t)).length;
   $('scJump').innerHTML = `📅 <span class="jx">사용</span>일정${nToday ? ` <b>(${nToday})</b>` : ''}`;   // 오늘 일정 수를 (n)으로
 }
-$('scJump').onclick = () => { scView = 'today'; $('scDay').value = ''; fillScNew(); renderScList(); $('scDlg').showModal(); $('scDlg').scrollTop = 0; };
+$('scJump').onclick = () => { scView = 'cal'; scPick = today(); scMon = scPick.slice(0, 7); $('scDay').value = '';   /* 달력이 먼저(사용자 요청 2026-12-10) */ fillScNew(); renderScList(); $('scDlg').showModal(); $('scDlg').scrollTop = 0; };
 $('scClose').onclick = () => $('scDlg').close();
 $('scDlg').onclick = e => { if (e.target === $('scDlg')) return $('scDlg').close();
   const v = e.target.dataset.sv; if (v) { scView = v; $('scDay').value = ''; if (v === 'cal') { scPick = today(); scMon = scPick.slice(0, 7); } return renderScList(); }
   const mv = e.target.closest('[data-scm]'); if (mv) { const k = +mv.dataset.scm; if (!k) { scPick = today(); scMon = scPick.slice(0, 7); } else { const [y, m] = scMon.split('-').map(Number), x = new Date(y, m - 1 + k, 1); scMon = ymd(x).slice(0, 7); scPick = ymd(x); } return renderScList(); }   // 달력: 지난달·다음 달·오늘
-  const pk = e.target.closest('[data-scpick]'); if (pk) { scPick = pk.dataset.scpick; if (scPick.slice(0, 7) !== scMon) scMon = scPick.slice(0, 7); return renderScList(); }   // 달력: 날을 누르면 아래에 그날 일정
+  const pk = e.target.closest('[data-scpick]'); if (pk) { scPick = pk.dataset.scpick; if (scPick.slice(0, 7) !== scMon) scMon = scPick.slice(0, 7); scNewDay(); return renderScList(); }   // 달력: 날을 누르면 아래에 그날 일정
   const row = e.target.closest('#scList .sc-row'); if (!row) return;   // 입력칸 줄(.sc-form .sc-row)은 빼고 목록 줄만
   $('scDlg').close(); cur = +row.dataset.f; sel = row.dataset.k; site = false; allView = false; open = school(state.floors[cur].bld); render(); autoZoom(); $('planbox').scrollIntoView({ block: 'nearest' }); };   // 그 실이 있는 층으로 가서 정보 창을 연다
 $('scDay').onchange = () => { const d = $('scDay').value; if (scView === 'cal' && d) { scPick = d; scMon = d.slice(0, 7); $('scDay').value = ''; return renderScList(); } scView = d ? 'day' : 'today'; renderScList(); };   // 달력 보기에서는 그 달·그날로
@@ -1652,6 +1652,9 @@ function fillScNew(lv = 0) {
   if (lv < 1 && sel) R.value = sel; if (R.selectedIndex < 0) R.selectedIndex = 0;
 }
 $('sn-b').onchange = () => fillScNew(1); $('sn-f').onchange = () => fillScNew(2);
+// 달력에서 고른 날을 등록 칸 날짜로(사용자 요청 2026-12-10). 지난 날은 등록할 수 없어 그대로 둔다
+function scNewDay() { if (scView !== 'cal' || scPick < today()) return; $('sn-d').value = scPick; $('sn-d').onchange(); }
+$('scNew').addEventListener('toggle', () => { if ($('scNew').open) scNewDay(); });
 $('sn-rep').onchange = $('sn-d').onchange = () => { repOpts('sn-'); const on = !!$('sn-rep').value; $('sn-until').hidden = $('sn-untl').hidden = !on; $('sn-until').min = $('sn-d').value;
   if (on && (!$('sn-until').value || $('sn-until').value < $('sn-d').value)) $('sn-until').value = addD($('sn-d').value, $('sn-rep').value[0] === 'm' ? 182 : 84); };
 $('sn-cancel').onclick = () => { $('scNew').open = false; };
