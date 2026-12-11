@@ -248,6 +248,7 @@
   .sc-cal .pk { outline:2px solid #3b6fd1; outline-offset:-2px; background:#f2f6ff; } .sc-cal > div:not(.wd):hover { background:#f5f8fe; }
   .sc-cal .ev { display:block; margin-top:2px; padding:0 4px; border-radius:4px; background:#e3ecfd; color:#1f3f7a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .sc-cal .ev.ps { background:#eef0f3; color:var(--sub); } .sc-cal .more { display:block; color:var(--sub); font-size:11px; margin-top:1px; }
   .sc-cal .cnt { display:none; }
+  .sc-cal.r6 > div:not(.wd) { min-height:72px; }   /* 6주 달(예: 2027년 1월)은 칸을 낮춰 5주 달과 높이를 맞춘다 — 고른 날 목록까지 스크롤 없이(사용자 요청 2026-12-11) */
   @media (max-width: 700px) { #scDlg .sec-head > h2 { flex-basis:calc(100% - 40px); } }   /* 휴대폰: 제목 글 길이가 달라도 날짜 칸·보기 단추가 늘 같은 줄에 오게 */
   @media (min-width: 701px) { #scDlg { width:min(1000px, 96vw); max-width:min(1000px, 96vw); height:min(900px, calc(100vh - 80px)); } }   /* 달력 크기로 창을 고정 — 오늘·이번 주·앞으로·지난 일정으로 바꿔도 창 크기·단추 자리가 그대로(사용자 요청 2026-12-11). 내용이 넘치면 창 안에서 스크롤 */
   .sc-cal .ev b { font-weight:700; margin-right:3px; }
@@ -1585,13 +1586,14 @@ function renderScCal(all, t) {
   for (const d in by) by[d].sort((a, b) => scSort(a.q, b.q));
   const n = Object.entries(by).filter(([d]) => d.slice(0, 7) === scMon).reduce((a, [, v]) => a + v.length, 0);
   $('scCnt').textContent = `${y}년 ${m}월 ${n}건 · 오늘 ${all.filter(x => scOn(x.q, t)).length}건`;
-  let h = `<div class="sc-cal-h"><button type="button" data-scm="-1" title="지난달">‹</button><b>${y}년 ${m}월</b><button type="button" data-scm="1" title="다음 달">›</button><span class="sp"></span><button type="button" data-scm="0">오늘</button></div><div class="sc-cal">`;
+  const r6 = (Math.round((new Date(end + 'T00:00') - new Date(start + 'T00:00')) / 864e5) + 1) / 7 > 5, nv = r6 ? 2 : 3;   // 6주 달은 칸마다 2건까지
+  let h = `<div class="sc-cal-h"><button type="button" data-scm="-1" title="지난달">‹</button><b>${y}년 ${m}월</b><button type="button" data-scm="1" title="다음 달">›</button><span class="sp"></span><button type="button" data-scm="0">오늘</button></div><div class="sc-cal${r6 ? ' r6' : ''}">`;
   h += [...WD].map((w, i) => `<div class="wd${i === 0 ? ' su' : i === 6 ? ' sa' : ''}">${w}</div>`).join('');
   for (let d = start, i = 0; d <= end; d = addD(d, 1), i++) {
     const ev = by[d] || [], cls = [d.slice(0, 7) !== scMon && 'out', d === t && 'td', d === scPick && 'pk', i % 7 === 0 && 'su', i % 7 === 6 && 'sa'].filter(Boolean).join(' ');
     h += `<div class="${cls}" data-scpick="${d}" title="${scDay(d)}${ev.length ? ` · ${ev.length}건` : ''}"><span class="dn">${+d.slice(8)}</span>`
-      + ev.slice(0, 3).map(x => `<span class="ev${d < t ? ' ps' : ''}" title="${esc(x.q.s)}–${esc(x.q.e)} ${esc(x.r.info.name)}${x.q.who ? ' · ' + esc(x.q.who) : ''}${x.q.t ? ' · ' + esc(x.q.t) : ''}"><b>${esc(x.q.s)}</b>${esc(x.r.info.name)}</span>`).join('')
-      + (ev.length > 3 ? `<span class="more">+${ev.length - 3}건</span>` : '') + (ev.length ? `<span class="cnt"><i>${ev.length}</i></span>` : '') + '</div>';
+      + ev.slice(0, nv).map(x => `<span class="ev${d < t ? ' ps' : ''}" title="${esc(x.q.s)}–${esc(x.q.e)} ${esc(x.r.info.name)}${x.q.who ? ' · ' + esc(x.q.who) : ''}${x.q.t ? ' · ' + esc(x.q.t) : ''}"><b>${esc(x.q.s)}</b>${esc(x.r.info.name)}</span>`).join('')
+      + (ev.length > nv ? `<span class="more">+${ev.length - nv}건</span>` : '') + (ev.length ? `<span class="cnt"><i>${ev.length}</i></span>` : '') + '</div>';
   }
   const pk = by[scPick] || [];
   h += `</div><div class="sc-date">${scDay(scPick)}${scPick === t ? '<em>오늘</em>' : ''} <span class="hint" style="font-weight:400">${pk.length}건</span></div>` + (pk.map(x => scRowHtml(x, t)).join('') || '<p class="hint">이날 잡힌 사용일정이 없습니다.</p>');
