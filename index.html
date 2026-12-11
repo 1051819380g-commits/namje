@@ -248,7 +248,8 @@
   .sc-cal .pk { outline:2px solid #3b6fd1; outline-offset:-2px; background:#f2f6ff; } .sc-cal > div:not(.wd):hover { background:#f5f8fe; }
   .sc-cal .ev { display:block; margin-top:2px; padding:0 4px; border-radius:4px; background:#e3ecfd; color:#1f3f7a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .sc-cal .ev.ps { background:#eef0f3; color:var(--sub); } .sc-cal .more { display:block; color:var(--sub); font-size:11px; margin-top:1px; }
   .sc-cal .cnt { display:none; }
-  @media (min-width: 701px) { #scDlg:has(.sc-cal) { width:min(1000px, 96vw); max-width:min(1000px, 96vw); } }   /* 달력 보기에서는 칸에 실 이름이 보이게 창을 넓힌다 */
+  @media (max-width: 700px) { #scDlg .sec-head > h2 { flex-basis:calc(100% - 40px); } }   /* 휴대폰: 제목 글 길이가 달라도 날짜 칸·보기 단추가 늘 같은 줄에 오게 */
+  @media (min-width: 701px) { #scDlg { width:min(1000px, 96vw); max-width:min(1000px, 96vw); height:min(900px, calc(100vh - 80px)); } }   /* 달력 크기로 창을 고정 — 오늘·이번 주·앞으로·지난 일정으로 바꿔도 창 크기·단추 자리가 그대로(사용자 요청 2026-12-11). 내용이 넘치면 창 안에서 스크롤 */
   .sc-cal .ev b { font-weight:700; margin-right:3px; }
   @media (max-width: 700px) { .sc-cal > div { min-height:52px; } .sc-cal .ev, .sc-cal .more { display:none; } .sc-cal .cnt { display:block; margin-top:4px; text-align:center; } .sc-cal .cnt i { display:inline-block; min-width:18px; padding:0 4px; border-radius:9px; background:#3b6fd1; color:#fff; font-style:normal; font-size:11px; } }
   #scList .sc-date { margin:14px 0 4px; font-size:14px; font-weight:700; } #scList .sc-date em { font-style:normal; font-size:11px; color:#fff; background:#3b6fd1; border-radius:8px; padding:1px 7px; margin-left:6px; }
