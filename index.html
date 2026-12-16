@@ -248,6 +248,7 @@
   .sc-cal .pk { outline:2px solid #3b6fd1; outline-offset:-2px; background:#f2f6ff; } .sc-cal > div:not(.wd):hover { background:#f5f8fe; }
   .sc-cal .ev { display:block; margin-top:2px; padding:0 4px; border-radius:4px; background:#e3ecfd; color:#1f3f7a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .sc-cal .ev.ps { background:#eef0f3; color:var(--sub); } .sc-cal .more { display:block; color:var(--sub); font-size:11px; margin-top:1px; }
   .sc-cal .cnt { display:none; }
+  .cc-out { pointer-events:none; }
   .sc-cal.r6 > div:not(.wd) { min-height:72px; }   /* 6주 달(예: 2027년 1월)은 칸을 낮춰 5주 달과 높이를 맞춘다 — 고른 날 목록까지 스크롤 없이(사용자 요청 2026-12-11) */
   @media (max-width: 700px) { #scDlg .sec-head > h2 { flex-basis:calc(100% - 40px); } }   /* 휴대폰: 제목 글 길이가 달라도 날짜 칸·보기 단추가 늘 같은 줄에 오게 */
   @media (min-width: 701px) { #scDlg { width:min(1000px, 96vw); max-width:min(1000px, 96vw); height:min(900px, calc(100vh - 80px)); } }   /* 달력 크기로 창을 고정 — 오늘·이번 주·앞으로·지난 일정으로 바꿔도 창 크기·단추 자리가 그대로(사용자 요청 2026-12-11). 내용이 넘치면 창 안에서 스크롤 */
@@ -1310,7 +1311,7 @@ function evacRoutes(f, rooms, selKey) {
 }
 // 층 하나를 그려 {html, x0, y0, w, h}로 돌려준다
 function drawFloor(fi) {
-  const f = state.floors[fi], rooms = roomsOf(f), all = rooms.flatMap(r => r.pts).concat(view === 'cctv' && !site && !ro() ? (state.cctv || []).filter(c => c.b === f.bld && c.f === f.name).flatMap(c => [[c.x, c.y - 1.8], ...ccFanPts(c, 12)]) : []);   // CCTV 보기: 건물 밖 카메라의 촬영 범위까지 도면에 들어오게
+  const f = state.floors[fi], rooms = roomsOf(f), all = rooms.flatMap(r => r.pts).concat(view === 'cctv' && !site && !ro() ? (state.cctv || []).filter(c => c.b === f.bld && c.f === f.name).flatMap(c => [[c.x, c.y - 1.8], [c.x, c.y + 1.9], ...ccFanPts(c, 12, ccOutside(c) ? CC_OUT_FL : 0)]) : []);   // CCTV 보기: 건물 밖 카메라의 촬영 범위까지 도면에 들어오게
   const xs = all.map(p => p[0]), ys = all.map(p => p[1]), m = 1.5;
   const x0 = Math.min(...xs) - m, y0 = Math.min(...ys) - m, w = Math.max(...xs) - x0 + m, h = Math.max(...ys) - y0 + m;
   let h_ = '', t_ = ''; const fw = fixedWalls(f), open = new Set(f.open || []);
@@ -2924,15 +2925,16 @@ const ccHull = P => { const p = [...P].sort((a, b) => a[0] - b[0] || a[1] - b[1]
   for (const q of p.reverse()) { while (up.length > 1 && x(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); } return lo.slice(0, -1).concat(up.slice(0, -1)); };
 const ccOutDef = () => +state.ccOutR || 16;   // 건물 밖 촬영 거리 기본값 — 카메라마다 끌어서 정한 거리(c.ro)가 없을 때 쓴다. 한꺼번에 바꾸는 막대는 뺐다(사용자 요청 2026-12-01: 개별로 다 조정됨)
 const ccR = c => ccOutside(c) ? (+c.ro || ccOutDef()) : c.r;   // 건물 밖: 카메라마다 정한 거리(c.ro)가 있으면 그것, 없으면 한꺼번에 정한 거리
-const ccFanPts = (c, n = 18) => { const w = Math.min(c.w, 360), a0 = (c.a - w / 2) * Math.PI / 180, st = w * Math.PI / 180 / n, pts = [], r = ccR(c);
+const CC_OUT_FL = 2.5;   // 층 그림에서 건물 밖 CCTV 범위(m) — 짧게만(사용자 요청 2026-12-16)
+const ccFanPts = (c, n = 18, rO) => { const w = Math.min(c.w, 360), a0 = (c.a - w / 2) * Math.PI / 180, st = w * Math.PI / 180 / n, pts = [], r = rO || ccR(c);
   for (let i = 0; i <= n; i++) pts.push([c.x + r * Math.cos(a0 + st * i), c.y + r * Math.sin(a0 + st * i)]); return w >= 360 ? pts : [[c.x, c.y], ...pts]; };
 let siteCams = [];
 function ccMarks(f) {
   let h = ''; for (const c of (state.cctv || []).filter(c => c.b === f.bld && c.f === f.name && !(site && SITE[c.b] && ccOutside(c)))) {
-    const col = CC_COL[c.p || 0], a = c.a * Math.PI / 180, hw = Math.min(c.w, 360) * Math.PI / 360, rr = ccR(c), P = t => [(c.x + rr * Math.cos(t)).toFixed(2), (c.y + rr * Math.sin(t)).toFixed(2)].join(' ');
+    const col = CC_COL[c.p || 0], a = c.a * Math.PI / 180, hw = Math.min(c.w, 360) * Math.PI / 360, out = !site && ccOutside(c), rr = out ? CC_OUT_FL : ccR(c),   /* 층 그림에서 건물 밖 CCTV는 범위를 짧게 + '야외' 표시 — 실제 거리는 전체 배치에서 본다(사용자 요청 2026-12-16) */ P = t => [(c.x + rr * Math.cos(t)).toFixed(2), (c.y + rr * Math.sin(t)).toFixed(2)].join(' ');
     const fan = c.w >= 360 ? `<circle class="fan" cx="${c.x.toFixed(2)}" cy="${c.y.toFixed(2)}" r="${rr}" fill="${col}" stroke="${col}"/>`
       : `<path class="fan" fill="${col}" stroke="${col}" d="M${c.x.toFixed(2)} ${c.y.toFixed(2)}L${P(a - hw)}A${rr} ${rr} 0 ${c.w > 180 ? 1 : 0} 1 ${P(a + hw)}Z"/>`;
-    h += `<g class="ccv${ccSel === c.id ? ' on' : ''}">${fan}<g class="cam" data-cc="${c.id}" transform="translate(${c.x.toFixed(2)} ${c.y.toFixed(2)})"><title>CCTV${c.n ? ' ' + esc(c.n) : ''} · ${esc(ccProg()[c.p || 0])}</title><circle class="hitc" r="1.4" data-cc="${c.id}"/><circle r=".62" fill="${col}" data-cc="${c.id}"/><path transform="rotate(${c.a})" d="M-.3 -.2h.42l.22 -.14v.68l-.22 -.14h-.42z"/></g>${c.w < 360 && !site && ccEdit ? `<circle class="hitc" data-cch="${c.id}" cx="${(c.x + rr * Math.cos(a)).toFixed(2)}" cy="${(c.y + rr * Math.sin(a)).toFixed(2)}" r="1.3"/><circle class="ccH" data-cch="${c.id}" cx="${(c.x + rr * Math.cos(a)).toFixed(2)}" cy="${(c.y + rr * Math.sin(a)).toFixed(2)}" r="${ccSel === c.id ? .6 : .45}" stroke="${col}"><title>끌어서 방향 돌리기</title></circle>` : ''}${c.n ? `<text x="${c.x.toFixed(2)}" y="${(c.y - .95).toFixed(2)}" font-size=".7" fill="${col}">${esc(c.n)}</text>` : ''}</g>`;
+    h += `<g class="ccv${ccSel === c.id ? ' on' : ''}">${fan}<g class="cam" data-cc="${c.id}" transform="translate(${c.x.toFixed(2)} ${c.y.toFixed(2)})"><title>CCTV${c.n ? ' ' + esc(c.n) : ''} · ${esc(ccProg()[c.p || 0])}</title><circle class="hitc" r="1.4" data-cc="${c.id}"/><circle r=".62" fill="${col}" data-cc="${c.id}"/><path transform="rotate(${c.a})" d="M-.3 -.2h.42l.22 -.14v.68l-.22 -.14h-.42z"/></g>${c.w < 360 && !site && ccEdit ? `<circle class="hitc" data-cch="${c.id}" cx="${(c.x + rr * Math.cos(a)).toFixed(2)}" cy="${(c.y + rr * Math.sin(a)).toFixed(2)}" r="1.3"/><circle class="ccH" data-cch="${c.id}" cx="${(c.x + rr * Math.cos(a)).toFixed(2)}" cy="${(c.y + rr * Math.sin(a)).toFixed(2)}" r="${ccSel === c.id ? .6 : .45}" stroke="${col}"><title>끌어서 방향 돌리기</title></circle>` : ''}${c.n ? `<text x="${c.x.toFixed(2)}" y="${(c.y - .95).toFixed(2)}" font-size=".7" fill="${col}">${esc(c.n)}</text>` : ''}${out ? `<g class="cc-out" transform="translate(${c.x.toFixed(2)} ${(c.y + 1.35).toFixed(2)})"><rect x="-1.05" y="-.42" width="2.1" height=".84" rx=".3" fill="#fff" stroke="${col}" stroke-width=".08"/><text y=".22" font-size=".6" text-anchor="middle" fill="${col}" font-weight="700">야외</text><title>건물 밖 CCTV — 촬영 범위는 전체 배치에서 봅니다</title></g>` : ''}</g>`;
   } return h;
 }
 function ccPoint(e) {   // 누른 자리 → (층 번호, 그 층 좌표). 보이는 층 그림 가운데 누른 자리를 품은(가장 가까운) 층
@@ -3005,7 +3007,7 @@ addEventListener('pointermove', e => { if (!ccDrag) return; const c = (state.cct
   if (!ccDrag.moved && Math.hypot(e.clientX - ccDrag.x0, e.clientY - ccDrag.y0) < 4) return; e.preventDefault(); ccDrag.moved = true;
   // 손잡이를 끌면 방향과 거리가 함께 바뀐다(카메라에서 손잡이까지 = 거리, 사용자 요청 2026-11-30)
   const aim = (x, y) => { c.a = (Math.round(Math.atan2(y - c.y, x - c.x) * 180 / Math.PI) + 360) % 360; const d = Math.round(Math.hypot(x - c.x, y - c.y));
-    if (ccOutside(c)) c.ro = Math.max(2, Math.min(80, d)); else c.r = Math.max(2, Math.min(40, d)); };
+    if (ccOutside(c)) { if (ccDrag.kind !== 'rot') c.ro = Math.max(2, Math.min(80, d)); } else c.r = Math.max(2, Math.min(40, d)); };   // 건물 밖 CCTV를 층 그림에서 끌면 방향만(그림 범위가 짧게 그려지므로 거리는 전체 배치에서)
   if (ccDrag.kind === 'rot') { const g = $('plan').querySelector(`g[data-fl="${ccDrag.fi}"]`); if (!g) return; const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(g.getScreenCTM().inverse()); aim(p.x, p.y); }
   else if (ccDrag.kind === 'site') { const M = SITE[c.b]; if (!M) return; const q = new DOMPoint(e.clientX, e.clientY).matrixTransform($('plan').getScreenCTM().inverse());
     // 화면 → 땅 위 대지 좌표 → 그 건물의 층 좌표(poseSite의 거꾸로: 눕힌 것 펴기 → 돌린 것 되돌리기 → 건물 자리 행렬의 역)
