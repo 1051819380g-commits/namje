@@ -1,0 +1,10 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>배치도 접속 확인</title><link rel="icon" href="/favicon-32.png">
+<style>
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:#eef1f5;color:#16212e;font:16px/1.6 "Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all}
+main{background:#fff;border:1px solid #d7dde6;border-radius:16px;padding:32px 28px;width:min(360px,calc(100vw - 48px));box-sizing:border-box;text-align:center}
+.m{width:64px;height:64px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;font-size:32px;background:#e8edf5;color:#5a6879}.ok .m{background:#ddf0e3;color:#1d7a43}
+h1{font-size:21px;margin:0 0 6px;line-height:1.35}p{margin:0;color:#5a6879}a{display:block;margin-top:22px;padding:13px;border-radius:10px;background:#1b4f9c;color:#fff;text-decoration:none;font-weight:700}small{display:block;margin-top:14px;color:#7a8696}
+</style></head><body><main id="b"><div class="m" id="m">…</div><h1 id="h">접속을 확인하는 중입니다</h1><p id="p"></p><a id="a" href="/" hidden>배치도 열기</a><small id="s"></small></main>
+<script>
+fetch('/api/ping',{method:'POST'}).then(r=>r.json()).then(d=>{b.className='ok';m.textContent='✓';h.textContent=d.outside?'학교 밖 주소로 접속됐습니다':'학교 안 주소로 접속됐습니다';p.textContent=d.name?d.name+' 배치도에 연결되었습니다.':'배치도 PC에 연결되었습니다. 아직 설치를 마치지 않았습니다.';a.hidden=!d.name;s.textContent=d.dev+' · '+d.ip}).catch(()=>{m.textContent='!';h.textContent='배치도 PC와 연결하지 못했습니다';p.textContent='새로고침해 보세요.'});
+</script></body></html>

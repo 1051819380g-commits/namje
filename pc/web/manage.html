@@ -1,0 +1,92 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>배치도 관리</title><link rel="icon" href="/favicon-32.png">
+<style>
+:root{--ink:#16212e;--sub:#5a6879;--line:#d7dde6;--blue:#1b4f9c;--bg:#eef1f5}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 "Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all}
+[hidden]{display:none!important}
+header{background:#fff;border-bottom:1px solid var(--line);padding:14px 24px}header>div{max-width:920px;margin:auto;display:flex;align-items:center;gap:12px}header b{font-size:18px}header span{color:var(--sub);font-size:13px}header button{margin-left:auto}
+main{max-width:920px;margin:22px auto 60px;padding:0 24px;display:grid;gap:16px}
+section{background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px 24px}
+h2{font-size:18px;margin:0 0 4px;line-height:1.4}h3{font-size:15px;margin:0 0 4px}p{margin:0 0 12px;color:var(--sub)}
+label{display:block;font-weight:700;margin:14px 0 4px}label small{font-weight:400;color:var(--sub)}
+input[type=text]{width:100%;font:inherit;padding:10px 12px;border:1px solid #b9c3d0;border-radius:9px;background:#fff;color:inherit}input.pw{font-family:Consolas,monospace;font-size:17px;letter-spacing:1px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+button{font:inherit;font-weight:600;padding:9px 15px;border:1px solid #b9c3d0;border-radius:9px;background:#fff;color:var(--ink);cursor:pointer}button:hover{background:#f3f6fb}button.go{background:var(--blue);border-color:var(--blue);color:#fff}button.go:hover{background:#163f7e}button:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus-visible,a:focus-visible,.pick:focus-within{outline:3px solid #9bbcf0;outline-offset:1px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:16px}
+.err{color:#b3261e;font-weight:600}.good{color:#1d7a43;font-weight:600}
+.pick{display:block;margin:0;border:1px solid #b9c3d0;border-radius:12px;padding:16px;cursor:pointer;font-weight:400}.pick:has(:checked){border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue);background:#f5f8fe}.pick b{display:block;font-size:16px}.pick input{position:absolute;opacity:0}.pick span{color:var(--sub);display:block}
+.addr{display:flex;gap:24px;align-items:center}.addr>div:first-child{flex:none;width:148px;height:148px}.addr svg{width:100%;height:100%;display:block}.url{font-size:23px;font-weight:700;line-height:1.35;word-break:break-all;color:var(--blue)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:7px 10px 7px 0;border-bottom:1px solid #e8ecf2}th{color:var(--sub);font-weight:600;font-size:13px}
+.item{display:flex;gap:16px;align-items:center;justify-content:space-between;padding:14px 0;border-top:1px solid #e8ecf2}.item:first-of-type{border-top:0}.item p{margin:0}.item>button,.item>.row{flex:none;margin:0}
+details{margin-top:12px;color:var(--sub);font-size:13px}pre{white-space:pre-wrap;word-break:break-all;margin:6px 0 0}
+iframe{position:absolute;width:1200px;height:800px;left:-3000px;top:0;border:0}
+@media(max-width:640px){.two{grid-template-columns:1fr}.addr{flex-direction:column;align-items:flex-start}.item{flex-direction:column;align-items:flex-start}}
+</style></head><body>
+<header><div><b id="ttl">학교 배치도</b><span id="ver"></span><button id="open" hidden>배치도 열기</button></div></header>
+<main>
+<section id="setup" hidden><h2>우리 학교 배치도 시작하기</h2><p>아래 세 가지만 정하면 됩니다.</p>
+ <form id="f"><label for="n">학교 이름</label><input type="text" id="n" maxlength="40" placeholder="예: 한빛고등학교" autocomplete="off">
+ <div class="two"><div><label for="pa">행정실 암호 <small>모두 고칠 수 있음</small></label><input class="pw" type="text" id="pa" autocomplete="off" spellcheck="false"></div><div><label for="pt">교원 암호 <small>보수요청·일정 등록</small></label><input class="pw" type="text" id="pt" autocomplete="off" spellcheck="false"></div></div>
+ <p style="margin-top:6px">미리 만들어 둔 암호를 그대로 써도 되고 바꿔도 됩니다. 영문·숫자 8자 이상. 나중에 이 화면에서 다시 볼 수 있습니다.</p>
+ <label for="pf">도면 파일 <small>없으면 예시 학교 도면으로 시작하고, 나중에 넣어도 됩니다</small></label><input type="file" id="pf" accept=".json">
+ <div class="row"><button class="go" id="start">시작하기</button><span id="sm" role="status"></span></div></form>
+ <details><summary>다른 PC에서 쓰던 자료 이어받기</summary><p style="margin:8px 0">쓰던 PC의 관리 화면에서 내려받은 자료 묶음(zip)을 고르세요.</p><input type="file" id="zf" accept=".zip"></details>
+</section>
+<section id="inst" hidden><h2>이 PC에서 계속 켜 둘까요?</h2><p>고르면 관리자 허락 창이 한 번 뜹니다. 방화벽을 열고, PC를 켤 때 저절로 돌게 합니다.</p>
+ <div class="two"><label class="pick"><input type="radio" name="md" value="office"><b>업무 PC</b><span>Windows에 로그인하면 켜집니다. PC를 끄면 교직원도 볼 수 없습니다.</span></label>
+ <label class="pick"><input type="radio" name="md" value="server"><b>늘 켜 두는 PC·서버</b><span>전원만 켜지면 로그인하지 않아도 돌아갑니다.</span></label></div>
+ <div class="row"><button class="go" id="insgo" disabled>등록하기</button><span id="im" role="status"></span></div></section>
+<section id="addr" hidden><h2>교직원이 접속하는 주소</h2><p>같은 학교 인터넷을 쓰는 PC·휴대폰에서 열립니다.</p>
+ <div class="addr"><div id="qr1"></div><div><div class="url" id="u1"></div><p id="u1o" style="margin:6px 0 0"></p><div class="row" style="margin-top:10px"><button id="cp1">주소 복사</button></div></div></div></section>
+<section id="outs" hidden><h2>학교 밖에서 접속 시험</h2><p>잠깐 쓰는 바깥 주소를 만들어, 학교망에서 이 방식이 되는지 봅니다. 시험하는 동안 주소를 아는 사람은 어디서나 배치도를 열 수 있고, 끄면 닫힙니다.</p>
+ <div class="addr" id="ob" hidden><div id="qr2"></div><div><div class="url" id="u2" style="font-size:17px"></div><p style="margin:6px 0 0">휴대폰의 와이파이를 끄고 QR을 찍어 보세요.</p></div></div>
+ <div class="row"><button id="tg">시험 시작</button><button id="nc">학교망이 막는지 검사</button><span id="tm" role="status"></span></div><div id="nr"></div><details id="tl" hidden><summary>자세한 기록</summary><pre id="tlog"></pre></details></section>
+<section id="vis" hidden><h2>접속 확인 기록</h2><p>QR로 연 기기가 여기에 바로 나타납니다.</p><table><thead><tr><th>시각</th><th>기기</th><th>어디서</th><th>주소</th></tr></thead><tbody id="vt"></tbody></table></section>
+<section id="more" hidden><h2>관리</h2>
+ <div class="item"><div><h3>암호</h3><p>행정실 <code id="ca"></code> · 교원 <code id="ct"></code></p></div><button id="pwb">바꾸기</button></div>
+ <div id="pwbox" hidden><div class="two"><div><label for="na">새 행정실 암호</label><input class="pw" type="text" id="na"></div><div><label for="nt">새 교원 암호</label><input class="pw" type="text" id="nt"></div></div><div class="row" style="margin-bottom:14px"><button class="go" id="pws">암호 바꾸기</button><span id="pm" role="status"></span></div></div>
+ <div class="item"><div><h3>도면</h3><p>지금: <span id="cp"></span></p></div><button id="plb">도면 파일 넣기</button><input type="file" id="pf2" accept=".json" hidden></div><p id="plm" role="status" hidden></p>
+ <div class="item"><div><h3>자료 옮기기·보관</h3><p>모든 자료를 한 파일로 받습니다. 다른 PC로 옮길 때도 씁니다.</p></div><button id="exb">자료 내려받기</button></div>
+ <div class="item"><div><h3>프로그램</h3><p id="md"></p></div><div class="row"><button id="unb" hidden>설치 방식 바꾸기</button><button id="qb">끄기</button></div></div></section>
+</main><iframe id="fr" hidden title="처음 자료 만들기"></iframe>
+<script src="/qrcode.js"></script>
+<script>
+const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let S=null,busy=false,skipInst=false;
+async function pc(act,body,raw){const g=['status','init','netcheck'].includes(act),r=await fetch('/api/pc/'+act,{method:g?'GET':'POST',headers:{'x-pc':'1'},body:g?undefined:raw?body:JSON.stringify(body||{})});if(act==='export'&&r.ok)return r.blob();const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'오류 '+r.status);return j}
+const msg=(id,t,bad)=>{const e=$(id);e.hidden=false;e.textContent=t;e.className=bad?'err':'good'};
+const mkpw=()=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',b=crypto.getRandomValues(new Uint32Array(10));return [...b].map(x=>a[x%a.length]).join('')};
+function qr(id,u){const e=$(id);if(e.dataset.u===u)return;const q=qrcode(0,'M');q.addData(u);q.make();e.innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true});e.dataset.u=u}
+// 화면을 숨은 창으로 열어 도면대로 첫 자료를 만든다
+const seed=()=>new Promise((ok,no)=>{const f=$('fr'),t=setTimeout(()=>done(no,new Error('도면을 읽는 데 너무 오래 걸립니다')),30000),done=(g,v)=>{clearTimeout(t);removeEventListener('message',on);f.hidden=true;f.src='about:blank';g(v)},on=e=>{if(e.source===f.contentWindow&&e.origin===location.origin&&e.data&&e.data.pcinit)e.data.ok?done(ok,e.data):done(no,new Error(e.data.err))};addEventListener('message',on);f.hidden=false;f.src='/?pcinit=1'});
+const planNote=r=>`${r.floors}개 층, 실 ${r.rooms}곳을 넣었습니다.`+(r.warn.length?` 비상대피도에서 확인할 곳 ${r.warn.length}건: ${r.warn.slice(0,4).join(' / ')}`:' 비상대피도도 모든 층에 그려졌습니다.');
+async function draw(){let s;try{s=await pc('status')}catch(e){$('ver').textContent='프로그램이 꺼져 있습니다';return}S=s;const run=!!s.admin&&s.ready;
+ $('ver').textContent='설치판 '+s.version;$('ttl').textContent=s.name?s.name+' 배치도 관리':'학교 배치도';
+ if(!busy){$('setup').hidden=run;$('inst').hidden=!run||!!s.mode||!s.canInstall||skipInst}
+ for(const id of ['open','addr','outs','vis','more'])$(id).hidden=!run;if(!run)return;
+ const ip=s.ips[0]||'localhost',u='http://'+ip+':'+s.port;$('u1').textContent=u;qr('qr1',u+'/check');$('u1o').textContent=s.ips.length>1?'안 열리면: '+s.ips.slice(1).map(x=>'http://'+x+':'+s.port).join(', '):'';
+ const t=s.tun;$('ob').hidden=!t.url;if(t.url){$('u2').textContent=t.url;qr('qr2',t.url+'/check')}$('tg').textContent=t.on?'시험 끝내기':'시험 시작';$('tm').textContent=t.msg;$('tl').hidden=!(t.log||[]).length;$('tlog').textContent=(t.log||[]).join('\n');
+ $('vt').innerHTML=s.visits.map(v=>`<tr><td>${new Date(v.t).toLocaleTimeString('ko-KR')}</td><td>${esc(v.dev)}</td><td>${v.outside?'학교 밖 주소':'학교 안 주소'}</td><td>${esc(v.ip)}</td></tr>`).join('')||'<tr><td colspan="4" style="color:var(--sub)">아직 없습니다. 다른 기기로 위 QR을 찍어 보세요.</td></tr>';
+ $('ca').textContent=s.admin;$('ct').textContent=s.teacher;$('cp').textContent=s.plan||'이름 없는 도면';
+ $('md').textContent={office:'업무 PC로 등록됨. 로그인하면 저절로 켜집니다.',server:'늘 켜 두는 PC로 등록됨. 전원이 켜지면 저절로 켜집니다.'}[s.mode]||'등록 안 함. 끄거나 PC를 다시 켜면 직접 실행해야 합니다.';$('unb').hidden=!s.mode}
+$('pa').value=mkpw();$('pt').value=mkpw();
+$('f').onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;$('start').disabled=true;msg('sm','만드는 중입니다…');
+ try{const b=$('pf').files[0];if(b)await pc('plan',b,true);if(!S.admin)await pc('setup',{name:$('n').value,admin:$('pa').value.trim(),teacher:$('pt').value.trim()});const r=await seed();msg('sm',planNote(r));busy=false;await draw()}catch(x){msg('sm',x.message,1)}busy=false;$('start').disabled=false};
+$('zf').onchange=async()=>{const b=$('zf').files[0];if(!b)return;msg('sm','이어받는 중입니다…');try{await pc('import',b,true);msg('sm','이어받았습니다.');await draw()}catch(x){msg('sm',x.message,1)}};
+for(const r of document.querySelectorAll('[name=md]'))r.onchange=()=>$('insgo').disabled=false;
+$('insgo').onclick=async()=>{busy=true;$('insgo').disabled=true;msg('im','관리자 허락 창에서 「예」를 눌러 주세요…');const p=S.pid;
+ try{await pc('install',{mode:document.querySelector('[name=md]:checked').value});msg('im','등록했습니다. 다시 켜지는 중입니다…');for(let i=0;i<60;i++){await new Promise(r=>setTimeout(r,1000));try{const s=await pc('status');if(s.pid!==p){busy=false;return draw()}}catch(e){}}throw new Error('다시 켜지지 않았습니다. PC를 다시 시작해 보세요')}catch(x){msg('im',x.message,1);busy=false;$('insgo').disabled=false}};
+$('open').onclick=()=>window.open('/#'+S.admin,'_blank','noopener');
+$('cp1').onclick=async()=>{await navigator.clipboard.writeText($('u1').textContent);$('cp1').textContent='복사했습니다';setTimeout(()=>$('cp1').textContent='주소 복사',1500)};
+$('tg').onclick=async()=>{await pc(S.tun.on?'tunnel-stop':'tunnel-start');setTimeout(draw,300)};
+$('nc').onclick=async()=>{$('nr').textContent='검사하는 중입니다…';const o=await pc('netcheck'),L=[['github','접속 도구 내려받기 (github.com)'],['cf443','바깥 주소 받기 (trycloudflare.com)'],['t1','바깥 통로 1 (7844번 포트)'],['t2','바깥 통로 2 (7844번 포트)']];
+ $('nr').innerHTML='<table style="margin-top:12px"><tbody>'+L.map(([k,n])=>`<tr><td>${n}</td><td class="${o[k]==='ok'?'good':'err'}">${o[k]==='ok'?'열림':'막힘'}</td></tr>`).join('')+'</tbody></table>'};
+$('pwb').onclick=()=>{$('pwbox').hidden=!$('pwbox').hidden;$('na').value=S.admin;$('nt').value=S.teacher};
+$('pws').onclick=async()=>{try{await pc('password',{admin:$('na').value.trim(),teacher:$('nt').value.trim()});msg('pm','바꿨습니다. 모든 기기에서 새 암호를 넣어야 합니다.');draw()}catch(x){msg('pm',x.message,1)}};
+$('plb').onclick=()=>$('pf2').click();
+$('pf2').onchange=async()=>{const b=$('pf2').files[0];$('pf2').value='';if(!b||!confirm('도면을 새 파일로 바꿉니다.\n보수요청·사용일정·물품은 남지만, 화면에서 고친 실 이름·벽·냉난방기·하자보증·CCTV는 새 도면에 없습니다.\n지금 자료는 백업해 둡니다. 바꿀까요?'))return;msg('plm','넣는 중입니다…');try{await pc('plan',b,true);msg('plm',planNote(await seed()));draw()}catch(x){msg('plm',x.message,1)}};
+$('exb').onclick=async()=>{const b=await pc('export'),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='배치도_자료_'+new Date().toLocaleDateString('sv')+'.zip';a.click()};
+$('unb').onclick=async()=>{if(!confirm('프로그램을 끕니다. 설치 파일을 다시 실행하면 설치 방식을 새로 고를 수 있습니다.\n자료는 그대로 남습니다.'))return;await pc('uninstall');draw()};
+$('qb').onclick=async()=>{if(!confirm('프로그램을 끄면 교직원도 배치도를 볼 수 없습니다. 끌까요?'))return;await pc('quit');setTimeout(draw,1200)};
+draw();setInterval(()=>document.hidden||draw(),3000);
+</script></body></html>
