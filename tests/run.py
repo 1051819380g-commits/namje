@@ -72,6 +72,24 @@ with sync_playwright() as p:
         if v.get('t') == '경합 요청': fb.set('req/tchpw/' + k, None)
     t.evaluate("(()=>{for(const f of state.floors)for(const r of roomsOf(f))for(const q of r.info.reqs||[])if(q.t==='경합 요청'){q.ph=['p3']}save()})()"); t.wait_for_timeout(1500)
     check('지운 요청을 늦게 고쳐도 되살아나지 않음', node('경합 요청') is None, reqs())
+    # 9 문 고치기(CCTV처럼): 어림 문 끌어 옮기기 → 놓기 → 지우기 → 처음대로, 교원 화면에도 반영
+    a.reload(); a.wait_for_timeout(1800); a.set_viewport_size({'width': 1500, 'height': 950}); a.evaluate('es.close()')   # 가짜 서버는 스트림이 끊겨 3초마다 옛 자료를 다시 보내므로 끊어 둔다
+    a.evaluate("site=false;allView=false;cur=state.floors.findIndex(f=>f.bld===MS2&&f.name==='3층');render()"); base = a.evaluate("JSON.stringify(evacRoutes(state.floors[cur],roomsOf(state.floors[cur])).dist)")
+    a.evaluate("$('drEditBtn').click()"); a.wait_for_timeout(400); ng = a.locator('.drm.g').count()
+    fl = "state.floors[cur].dr"
+    def mid(loc): r = loc.bounding_box(); return r['x'] + r['width'] / 2, r['y'] + r['height'] / 2
+    h = a.locator('.drm.g .d').nth(1); x, y = mid(h); a.mouse.move(x, y); a.mouse.down(); a.mouse.move(x + 8, y + 2); a.mouse.move(x + 30, y + 3, steps=4); a.mouse.up(); a.wait_for_timeout(900)
+    d = a.evaluate(fl); check('어림 문을 끌면 실 문이 됨', bool(d) and len(d['r']) == 1 and not d['x'] and a.locator('.drm.g').count() < ng, d)
+    check('옮긴 문으로 대피 거리가 바뀜', a.evaluate("JSON.stringify(evacRoutes(state.floors[cur],roomsOf(state.floors[cur])).dist)") != base)
+    if os.environ.get('SHOT'): a.screenshot(path=os.environ['SHOT'])
+    a.evaluate("cur=state.floors.findIndex(f=>f.bld===MS2&&f.name==='1층');render();autoZoom()"); a.wait_for_timeout(300); nx, nr = a.locator('.drm.x').count(), a.locator('.drm.r').count()
+    x, y = mid(a.locator('.drm.x .d').first); a.click('#drAdd'); a.mouse.click(x + 90, y); a.wait_for_timeout(900)
+    d = a.evaluate(fl); check('바깥벽에 놓으면 출입구', bool(d) and len(d['x']) == nx + 1 and len(d['r']) == nr and d['x'][-1][2:4] == [0, -1], d)
+    a.mouse.click(*mid(a.locator('.drm.x .d').last)); a.wait_for_selector('#askDlg[open]'); a.click('#askOk'); a.wait_for_timeout(900)
+    check('눌러서 지우기', a.evaluate(fl + ".x.length") == nx, a.evaluate(fl))
+    t.reload(); t.wait_for_timeout(2000); check('교원 기기에도 고친 문', t.evaluate("state.floors.filter(f=>f.dr).length") == 2 and t.evaluate("drOn()") is False)
+    a.click('#drReset'); a.wait_for_selector('#askDlg[open]'); a.click('#askOk'); a.wait_for_timeout(900); check('문 처음대로', a.evaluate("!state.floors[cur].dr") and a.locator('.drm.x').count() == nx)
+    a.evaluate("$('drEditBtn').click()"); check('끄면 손잡이가 사라짐', a.locator('.drm').count() == 0)
     # 7 화면 오류 없음
     check('화면 오류(pageerror) 없음', not errs, errs[:3])
     b.close()
