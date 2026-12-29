@@ -27,7 +27,16 @@ try:
         pics = []
         for x in F:
             fp = os.path.join(d, x['name'] + '.png'); n = b.new_page(viewport={'width': W, 'height': HH}); n.set_content('<h1>' + x['name']); n.screenshot(path=fp); n.close(); pics.append(fp)
-        M.set_input_files('section [type=file]', pics); ck('층 이름 자동', M.evaluate("[...document.querySelectorAll('.nm')].map(x=>x.value).join()") == ','.join(x['name'] for x in F))
+        M.set_input_files('section [type=file]', pics); M.wait_for_function('B[0].floors.length===%d' % len(F)); ck('층 이름 자동', M.evaluate("[...document.querySelectorAll('.nm')].map(x=>x.value).join()") == ','.join(x['name'] for x in F))
+        # PDF: 여러 쪽이면 고르고, 쪽 글자에서 층 이름을 읽고, 끌어서 자른다. 확인 뒤 뺀다
+        n = b.new_page(); n.set_content(''.join('<div style="page-break-after:always;height:900px"><h2>본관 %s 평면도</h2><div style="border:6px solid #000;width:400px;height:300px"></div></div>' % t for t in ('배치', '5 층', '지하2층'))); fp = os.path.join(d, '도면.pdf'); n.pdf(path=fp, format='A4'); n.close()
+        M.set_input_files('section [type=file]', fp); M.wait_for_function("document.querySelectorAll('.pg').length>=3"); ck('쪽 이름', [M.locator('.pg').nth(i).inner_text().strip() for i in range(3)] == ['1쪽', '2쪽 · 5층', '3쪽 · 지하 2층'], M.locator('.pg').all_inner_texts())
+        M.locator('.pg').nth(1).click(); M.locator('.pg').nth(2).click()
+        if shot: M.locator('.pgs').scroll_into_view_if_needed(); M.screenshot(path=shot + '/pdf.png')
+        M.click('.ok'); M.wait_for_function('B[0].floors.length===%d' % (len(F) + 2)); k = len(F); M.wait_for_selector('.fl >> nth=%d >> .cut' % k); ck('PDF 층 이름', M.evaluate('B[0].floors.slice(-2).map(f=>f.name.value).join()') == '5층,지하 2층')
+        c = M.locator('.cut').nth(k); c.evaluate("e=>e.scrollIntoView({block:'center'})"); r = c.bounding_box(); M.mouse.move(r['x'] + 5, r['y'] + 5); M.mouse.down(); M.mouse.move(r['x'] + r['width'] * .7, r['y'] + r['height'] * .5, steps=4); M.mouse.up()
+        z = M.evaluate('(async()=>{const f=B[0].floors.at(-2),i=await shrink(f.src,f.crop);return[f.crop,i.w,i.h]})()'); ck('자른 부분만 크게', .65 < z[0][2] < .75 and z[1] > 1300 and -(-z[1] // 28) * -(-z[2] // 28) <= 4784, z)
+        for _ in range(2): M.locator('.fl .rm').last.click()
         M.fill('#code', 'WRONGCODE'); M.click('.rd >> nth=0'); M.wait_for_selector('.st.err'); ck('틀린 코드 알림', '초대 코드' in M.inner_text('.st.err')); ck('덜 읽으면 못 씀', M.is_disabled('#apply'))
         M.fill('#code', 'TESTCODE1')
         for i in range(len(F)): M.click('.rd >> nth=%d' % i)

@@ -55,7 +55,7 @@ const SITE = Object.fromEntries(PLAN.buildings.filter(b => b.site).map(b => [b.n
 const SITE_C = PLAN.center || [0, 0];
 const GROUND = PLAN.ground || [], GATES = PLAN.gates || [];
 const DOORS = Object.fromEntries(PLAN.buildings.map(b => [b.name, b.doors || []]));
-const doorsOf = f => (DOORS[f.bld] || []).filter(d => (d[6] || '1층') === f.name);
+const doorsOf = f => f.dr ? f.dr.x.map(d => ['', ...d]) : (DOORS[f.bld] || []).filter(d => (d[6] || '1층') === f.name);
 const ST = '계단실';
 function migrate(s) {
   for (const f of s.floors) for (const i of [...(f.strips || []).flatMap(x => Object.values(x.rooms)), ...(f.fixed || []).map(x => x.info)]) {
@@ -71,6 +71,8 @@ const FIRE = Object.fromEntries(PLAN.buildings.map(b => [b.name, Object.fromEntr
 i = s.index("const RDOORS = {"); i = s.rindex("\n// 실 출입문", 0, i) + 1; j = s.index("// 대피 동선: 실과", i)
 s = s[:i] + """// 실 출입문: 도면 파일의 floors[].rdoors = [[틀, x, y], …]. 없으면 벽 가운데를 문으로 본다
 const RDOORS = Object.fromEntries(PLAN.buildings.map(b => [b.name, Object.fromEntries(b.floors.map(f => [f.name, f.rdoors || []]))]));
+// 화면에서 고친 층은 f.dr = { x: 건물 출입구, r: 실 문, n: 문이 없다고 표시한 어림 자리 }
+const rdoorsOf = f => f.dr ? f.dr.r : ((RDOORS[f.bld] || {})[f.name] || []).map(([tf, x, y]) => TF[tf]([x, y]));
 """ + s[j:]
 for a, b in [('"(신관)(4층)인터넷강의실A"처럼', '"(본관)(2층)교무실"처럼'), ("// 기둥(신관 4m, 본관 9m 간격) — 도면다운 표시", "// 기둥 — 도면다운 표시"), ("(신관 지하 식당 등)", "(복도 없는 식당 등)"), ("(고등학교 본관 등)", "(길쭉한 건물 등)")]: rep(a, b)
 # http 교내 주소에서도 되게
@@ -86,7 +88,7 @@ function evacReport(floors = state.floors) {
   for (const f of floors) { let rs, e; try { rs = roomsOf(f); e = evacRoutes(f, rs); } catch (err) { out.push(`${f.bld} ${f.name}: 도면 오류 — ${err.message}`); continue; }
     if (!e) { out.push(`${f.bld} ${f.name}: 출입구(1층)나 계단이 없어 대피 동선을 그리지 못함`); continue; }
     const miss = rs.filter(r => r.info.use !== '공용' && !(e.dist[r.key] > 0)).map(r => r.info.name); if (miss.length) out.push(`${f.bld} ${f.name}: 대피 동선이 없는 실 — ${miss.join(', ')}`); }
-  for (const b of new Set(floors.map(f => f.bld))) { if (!SITE[b]) out.push(`${b}: 전체 배치 위치(site)가 없음`); if (!(DOORS[b] || []).length) out.push(`${b}: 건물 출입구(doors)가 없음`); }
+  for (const b of new Set(floors.map(f => f.bld))) { if (!SITE[b]) out.push(`${b}: 전체 배치 위치(site)가 없음`); if (!floors.some(f => f.bld === b && doorsOf(f).length)) out.push(`${b}: 건물 출입구(doors)가 없음`); }
   if (!GROUND.some(([n]) => /운동장/.test(n))) out.push('전체 배치: 대피할 운동장이 없음'); else if (!siteEvac().length) out.push('전체 배치: 건물 밖 대피 동선이 없음');
   return out;
 }
@@ -94,7 +96,7 @@ function evacReport(floors = state.floors) {
 if (new URLSearchParams(location.search).has('pcinit')) (async () => {
   const say = m => parent.postMessage({ pcinit: 1, ...m }, location.origin);
   try {
-    const c = await (await fetch('/api/pc/init', { headers: { 'x-pc': '1' } })).json(); if (!c.admin) throw new Error('이 PC에서만 할 수 있습니다');
+    const c = await (await fetch('/api/pc/init', { headers: { 'x-pc': '1', 'x-pw': sessionStorage.getItem('pc-pw') || '' } })).json(); if (!c.admin) throw new Error('이 PC에서만 할 수 있습니다');
     state = defaults(); state.tpw = c.teacher; state.reqWiped = REQ_WIPE; const t = Date.now(), body = { ['sec/' + c.admin]: { s: mainJson(), t }, ['pub/' + c.teacher]: { s: pubJson(), t }, open: { s: openJson(), t }, ['gate/' + c.admin]: t };
     if (!c.tw) body['tw/' + c.teacher] = { s: JSON.stringify({ items: [], memo: {} }), t };
     /* 저장을 기다리는 사이 서버의 옛 자료가 화면에 들어오면 state가 바뀌므로 결과는 먼저 세어 둔다(2026-12-29) */

@@ -869,6 +869,16 @@ func (a *App) routes() http.Handler {
 		json.HTMLEscape(&p, a.plan())
 		fmt.Fprintf(w, "window.PC=%s;window.PLAN=%s;", pc, p.Bytes())
 	})
+	pdf, _ := fs.Sub(webFS, "web")
+	ph := http.FileServerFS(pdf)
+	m.HandleFunc("/pdf/", func(w http.ResponseWriter, r *http.Request) { // PDF 읽는 도구(pdf.js) — 도면 만들기 화면만 쓴다
+		if strings.HasSuffix(r.URL.Path, ".mjs") { // Windows 등록 정보에 따라 형식이 달라지지 않게 정해 준다
+			w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+		} else if strings.HasSuffix(r.URL.Path, ".wasm") {
+			w.Header().Set("Content-Type", "application/wasm")
+		}
+		ph.ServeHTTP(w, r)
+	})
 	m.HandleFunc("/make", func(w http.ResponseWriter, r *http.Request) {
 		if !isLocal(r) {
 			http.Error(w, "도면 만들기는 배치도를 설치한 PC에서만 열립니다.", 403)

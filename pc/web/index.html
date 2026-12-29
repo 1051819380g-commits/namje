@@ -340,10 +340,13 @@
   #itViewDlg .danger-txt { color:#c62828; margin-right:auto; }
   #panel .its small.itmm { display:block; color:#7a5a00; white-space:pre-wrap; margin-top:1px; }
   #panel .its td.it-ed { cursor:pointer; } #panel .its td.it-ed:hover { color:#1b4f9c; text-decoration:underline; text-underline-offset:3px; } #panel .its td.it-ed small { pointer-events:none; }
-  .ccv .cam { cursor:default; } #plan.ccedit .ccv .cam { cursor:move; touch-action:none; } .set-box #tchNameBtn.on, .set-box #pushBtn.on { color:#1b4f9c; font-weight:700; background:#eef4ff; } .set-box #ccEditBtn.on { color:#b4401a; font-weight:700; background:#fff4f2; } .ccv .hitc { fill:transparent; stroke:none; pointer-events:none; } #plan.ccedit .ccv .hitc { pointer-events:all; } .ccv .hitc[data-cch] { cursor:grab; touch-action:none; }   /* 손가락으로도 잡히게 눈에 안 보이는 넓은 자리 */ .ccv .ccH { fill:#fff; stroke-width:.18; cursor:grab; touch-action:none; } .ccv .ccH:hover, .ccv.on .ccH { stroke-width:.26; } #ccDlg .cc-tip { margin:8px 0 0; font-size:12px; } .ccv .cam circle { stroke:#fff; stroke-width:.14; } .ccv .cam path { fill:#fff; pointer-events:none; }
+  .ccv .cam { cursor:default; } #plan.ccedit .ccv .cam { cursor:move; touch-action:none; } .set-box #tchNameBtn.on, .set-box #pushBtn.on { color:#1b4f9c; font-weight:700; background:#eef4ff; } .set-box #ccEditBtn.on, .set-box #drEditBtn.on { color:#b4401a; font-weight:700; background:#fff4f2; } .ccv .hitc { fill:transparent; stroke:none; pointer-events:none; } #plan.ccedit .ccv .hitc { pointer-events:all; } .ccv .hitc[data-cch] { cursor:grab; touch-action:none; }   /* 손가락으로도 잡히게 눈에 안 보이는 넓은 자리 */ .ccv .ccH { fill:#fff; stroke-width:.18; cursor:grab; touch-action:none; } .ccv .ccH:hover, .ccv.on .ccH { stroke-width:.26; } #ccDlg .cc-tip { margin:8px 0 0; font-size:12px; } .ccv .cam circle { stroke:#fff; stroke-width:.14; } .ccv .cam path { fill:#fff; pointer-events:none; }
   .ccv.on path.fan, .ccv.on circle.fan { fill-opacity:.3; stroke-opacity:1; stroke-width:.14; } .ccv.on .cam circle { stroke:#16212e; stroke-width:.2; }
   .ccv text { font-weight:700; text-anchor:middle; paint-order:stroke; stroke:#fff; stroke-width:.25; pointer-events:none; }
   #plan.ccplace, #plan.ccplace .room { cursor:crosshair; }
+  /* 문 고치기(사용자 요청 2026-12-29): 빨강 = 건물 출입구, 파랑 = 확인한 실 문, 빈 동그라미 = 어림으로 잡은 문 */
+  .drm { cursor:move; touch-action:none; } .drm .h { fill:transparent; } .drm .d { stroke:#fff; stroke-width:.14; } .drm.x .d { fill:#d1242f; } .drm.r .d { fill:#1b4f9c; } .drm.g .d { fill:#fff; stroke:#1b4f9c; stroke-width:.16; stroke-dasharray:.3 .2; } #plan.ccplace .drm { pointer-events:none; }
+  #acTot button.dr { padding:3px 12px; border-radius:999px; font-size:12px; font-weight:700; } #acTot #drAdd { color:#fff; background:#1b4f9c; border-color:#1b4f9c; } #acTot #drAdd.on { background:#b4401a; border-color:#b4401a; } @media print { .drm { display:none; } }
   /* CCTV 목록(프로그램별): 도면 상자 오른쪽 안쪽에 겹쳐 띄운다(사용자 요청 2026-11-30) */
   #ccList { position:absolute; top:10px; right:10px; z-index:5; width:min(320px, calc(100% - 20px)); max-height:calc(100% - 20px); display:flex; flex-direction:column; background:var(--surface); border:1px solid var(--line); border-radius:12px; box-shadow:0 8px 28px rgba(22,33,46,.18); overflow:hidden; }
   #ccList[hidden] { display:none; }
@@ -550,6 +553,7 @@
         <button id="openLog">변경 이력</button>
         <hr>
         <button id="ccEditBtn" title="켜면 CCTV 보기에서 CCTV를 놓고·옮기고·돌리고·지울 수 있습니다">📹 CCTV 수정하기: 끔</button>
+        <button id="drEditBtn" title="켜면 소방·안전 보기에서 건물 출입구와 실 문을 놓고·옮기고·지울 수 있습니다">🚪 문 수정하기: 끔</button>
         <hr>
         <button id="pushBtn" title="새 보수요청이 올라오면 이 기기(휴대폰·PC)에 알림이 뜹니다. 아이폰은 홈 화면에 추가한 배치도에서만 됩니다">🔔 이 기기 알림 받기: 끔</button>
         <button id="pushTest" hidden>알림 시험 보내기</button>
@@ -767,7 +771,7 @@ const SITE = Object.fromEntries(PLAN.buildings.filter(b => b.site).map(b => [b.n
 const SITE_C = PLAN.center || [0, 0];
 const GROUND = PLAN.ground || [], GATES = PLAN.gates || [];
 const DOORS = Object.fromEntries(PLAN.buildings.map(b => [b.name, b.doors || []]));
-const doorsOf = f => (DOORS[f.bld] || []).filter(d => (d[6] || '1층') === f.name);
+const doorsOf = f => f.dr ? f.dr.x.map(d => ['', ...d]) : (DOORS[f.bld] || []).filter(d => (d[6] || '1층') === f.name);
 const ST = '계단실';
 function migrate(s) {
   for (const f of s.floors) for (const i of [...(f.strips || []).flatMap(x => Object.values(x.rooms)), ...(f.fixed || []).map(x => x.info)]) {
@@ -1001,6 +1005,8 @@ function fireMarks(f) {
 }
 // 실 출입문: 도면 파일의 floors[].rdoors = [[틀, x, y], …]. 없으면 벽 가운데를 문으로 본다
 const RDOORS = Object.fromEntries(PLAN.buildings.map(b => [b.name, Object.fromEntries(b.floors.map(f => [f.name, f.rdoors || []]))]));
+// 화면에서 고친 층은 f.dr = { x: 건물 출입구, r: 실 문, n: 문이 없다고 표시한 어림 자리 }
+const rdoorsOf = f => f.dr ? f.dr.r : ((RDOORS[f.bld] || {})[f.name] || []).map(([tf, x, y]) => TF[tf]([x, y]));
 // 대피 동선: 실과 복도·홀이 맞닿은 벽에서 문(RDOORS에 있으면 그 자리, 없으면 벽 가운데)을 잡고, 복도·홀·계단(공용)을 따라 가장 가까운 건물 출입구(1층)나 계단실(그 밖의 층)까지 가장 짧은 길을 찾는다.
 // 실은 복도·홀로만 열린다고 본다(계단실·옆 실과 맞닿은 벽은 문이 아니다). 그렇게 해서 길이 안 잡히는 실만 옆 실·계단실로 바로 나가게 한다(실을 지나갈 때는 거리 4배로 쳐서 되도록 피한다).
 // 문 위치를 모르는 실이 대부분이라 어림이다. → { html, dist: {실 key: 거리 m} } 또는 null(출입구·계단이 없는 층)
@@ -1009,19 +1015,19 @@ function evacRoutes(f, rooms, selKey) {
   const gone = rooms.map(r => r.info.area === '0' || /뚫림/.test(r.info.name));          // 바닥이 없는 곳(강당 상부)은 지나갈 수 없다
   const edges = P => P.map((p, m) => [p, P[(m + 1) % P.length]]), parts = rooms.map(r => r.parts || [r.pts]), D = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   const segD = (c, p0, p1) => { const L2 = D(p0, p1) ** 2 || 1, t = Math.max(0, Math.min(1, ((c[0] - p0[0]) * (p1[0] - p0[0]) + (c[1] - p0[1]) * (p1[1] - p0[1])) / L2)); return D(c, [p0[0] + t * (p1[0] - p0[0]), p0[1] + t * (p1[1] - p0[1])]); };
-  const known = ((RDOORS[f.bld] || {})[f.name] || []).map(([tf, x, y]) => TF[tf]([x, y])), cand = [];
+  const known = rdoorsOf(f), noDoor = f.dr ? f.dr.n : [], cand = [];
   for (let i = 0; i < N; i++) for (let j = i + 1; j < N; j++) { if (gone[i] || gone[j]) continue; for (const A of parts[i]) for (const [p0, p1] of edges(A)) {
     const len = D(p0, p1); if (len < .5) continue;
     const ux = (p1[0] - p0[0]) / len, uy = (p1[1] - p0[1]) / len, off = q => Math.abs((q[0] - p0[0]) * uy - (q[1] - p0[1]) * ux), along = q => (q[0] - p0[0]) * ux + (q[1] - p0[1]) * uy;
     for (const B of parts[j]) for (const [q0, q1] of edges(B)) { if (off(q0) > .15 || off(q1) > .15) continue;
       const lo = Math.max(0, Math.min(along(q0), along(q1))), hi = Math.min(len, Math.max(along(q0), along(q1))); if (hi - lo <= .8) continue;
       const s0 = [p0[0] + ux * lo, p0[1] + uy * lo], s1 = [p0[0] + ux * hi, p0[1] + uy * hi], kn = known.filter(c => segD(c, s0, s1) < .3);
-      for (const p of kn.length ? kn : [[(s0[0] + s1[0]) / 2, (s0[1] + s1[1]) / 2]]) cand.push({ i, j, p, u: [ux, uy], kn: kn.length > 0 }); }
+      for (const p of kn.length ? kn : [[(s0[0] + s1[0]) / 2, (s0[1] + s1[1]) / 2]]) if (kn.length || !noDoor.some(q => D(p, q) < .3)) cand.push({ i, j, p, u: [ux, uy], kn: kn.length > 0 }); }
   } }
   // 실의 문 고르기: 도면에서 확인한 문이 있으면 그것만, 없으면 복도와 맞닿은 벽만(옆의 현관·홀 벽으로는 나가지 않는다), 복도가 없으면 맞닿은 홀·현관으로.
   const hasKn = new Set(), hasCor = new Set(), isCor = i => /복도/.test(rooms[i].info.name);
   for (const c of cand) if (pub[c.i] !== pub[c.j]) { const r = pub[c.i] ? c.j : c.i, p = pub[c.i] ? c.i : c.j; if (c.kn) hasKn.add(r); if (isCor(p)) hasCor.add(r); }
-  const okDoor = c => { if (pub[c.i] && pub[c.j]) return true; if (pub[c.i] === pub[c.j]) return false; const r = pub[c.i] ? c.j : c.i, p = pub[c.i] ? c.i : c.j;
+  const okDoor = c => { if (pub[c.i] && pub[c.j]) return true; if (f.dr && c.kn) return true; /* 사람이 놓은 문은 옆 실·계단실로 나는 문도 쓴다 */ if (pub[c.i] === pub[c.j]) return false; const r = pub[c.i] ? c.j : c.i, p = pub[c.i] ? c.i : c.j;
     return !pure[p] && (hasKn.has(r) ? c.kn : hasCor.has(r) ? isCor(p) : true); };
   const solve = doors => {
     const pos = [], wd = [], adj = [], inRoom = rooms.map(() => []), add = (p, w) => (pos.push(p), wd.push(w), adj.push([]), pos.length - 1);   // wd = 그 문이 달린 벽의 방향(실 가운데는 없음)
@@ -1054,6 +1060,7 @@ function evacRoutes(f, rooms, selKey) {
     return best.l > 3 * shoelace(r.pts) / best.l ? { c: centroid([r.pts]), u: best.u } : null; });
   const proj = (A, p) => { const t = (p[0] - A.c[0]) * A.u[0] + (p[1] - A.c[1]) * A.u[1]; return [A.c[0] + A.u[0] * t, A.c[1] + A.u[1] * t]; };
   const P2 = p => p[0].toFixed(2) + ',' + p[1].toFixed(2), out = { html: '<defs><marker id="evA" viewBox="0 0 6 6" refX="5.2" refY="3" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0 .6L6 3L0 5.4z" fill="#e0201b"/></marker></defs>', dist: {} };
+  out.doors = doors.map(c => ({ p: c.p, kn: c.kn, hall: pub[c.i] && pub[c.j] }));   // 문 고치기 화면의 손잡이
   for (const c of doors) if (c.kn) out.html += `<line class="rdoor" x1="${(c.p[0] - c.u[0] * .55).toFixed(2)}" y1="${(c.p[1] - c.u[1] * .55).toFixed(2)}" x2="${(c.p[0] + c.u[0] * .55).toFixed(2)}" y2="${(c.p[1] + c.u[1] * .55).toFixed(2)}"><title>실 출입문(도면 확인)</title></line>`;
   rooms.forEach((r, i) => { if (pub[i] || gone[i] || dist[cen[i]] === Infinity) return;
     const pts = [pos[cen[i]]], push = p => { if (D(pts.at(-1), p) > .05) pts.push(p); };
@@ -1131,6 +1138,7 @@ function drawFloor(fi) {
     h_ += `<g class="door"><title>출입구</title><path class="gap" d="M${P(...h1)}L${P(...h2)}"/><path class="arc" d="M${P(h1[0] + ux * W, h1[1] + uy * W)}A${W} ${W} 0 0 1 ${P(...c)}A${W} ${W} 0 0 1 ${P(h2[0] + ux * W, h2[1] + uy * W)}"/><path class="leaf" d="M${P(...h1)}l${P(ux * W, uy * W)}M${P(...h2)}l${P(ux * W, uy * W)}"/></g>`;
     if (fire) h_ += `<text class="evx" x="${(c[0] - ux * .9).toFixed(2)}" y="${(c[1] - uy * .9 + .3).toFixed(2)}" font-size=".85">비상구</text>`;
   }
+  if (fire && drOn()) h_ += drMarks(f, ev);   // 기둥·출입구 기호보다 위에
   return { html: h_, sil, x0, y0, w, h, n: rooms.filter(r => !['공용', '화장실'].includes(r.info.use)).length, area: rooms.reduce((a, r) => a + r.area, 0) };
 }
 // 전체 배치의 바깥 대피 동선: 건물 출입구 → 가장 가까운 운동장(중·고 구분 없음). 대지를 2m 격자로 나눠 건물(1층 실 테두리에서 1.2m 안쪽까지)을 피해 가로·세로로만 가고,
@@ -1157,8 +1165,8 @@ function siteEvac() {
   spread(grounds);
   const best = (i, from) => { let d = -1, v = 1e9; for (let k = 0; k < 4; k++) { const n = dist[i * 4 + k] + (from != null && k !== from ? PEN : 0); if (n < v) { v = n; d = k; } } return d; };
   const out = [];
-  for (const b in DOORS) { if (!SITE[b] || !state.floors.some(x => x.bld === b && x.name === '1층')) continue;
-    for (const [tf, x, y, nx, ny, to] of DOORS[b]) { if (to) spread([GROUND.find(g => g[0] === to)[1].map(([gx, gy]) => [-gx, -gy])]);      // 운동장을 정해 둔 출입구
+  for (const b of new Set(state.floors.map(f => f.bld))) { if (!SITE[b] || !state.floors.some(x => x.bld === b && x.name === '1층')) continue;
+    for (const [tf, x, y, nx, ny, to] of state.floors.filter(f => f.bld === b).flatMap(doorsOf)) { if (to) spread([GROUND.find(g => g[0] === to)[1].map(([gx, gy]) => [-gx, -gy])]);      // 운동장을 정해 둔 출입구
       const c = ap(SITE[b], TF[tf]([x, y])), o = ap(SITE[b], TF[tf]([x - nx, y - ny])), u = [o[0] - c[0], o[1] - c[1]];
       let i = -1; for (let k = 1.5; k <= 6 && i < 0; k += .5) { const j = cell([c[0] + u[0] * k, c[1] + u[1] * k]); if (j >= 0 && free[j] && best(j) >= 0) i = j; }      // 문 앞으로 곧장 나가 처음 만나는 빈 칸
       if (i < 0) { let bd = 8; for (let j = 0; j < W * H; j++) if (free[j] && best(j) >= 0) { const p = at(j), dd = Math.hypot(p[0] - o[0], p[1] - o[1]); if (dd < bd) { bd = dd; i = j; } } }      // 문 앞이 막혀 있으면(옆 건물과 붙은 곳) 8m 안의 가장 가까운 빈 칸
@@ -1261,8 +1269,9 @@ function renderPlan() {
   const padY = !site && !allView ? Math.max(0, (w * .23 - (h + 2.4)) / 2) : 0;
   if (view === 'cctv' && ro() || role === 'teacher' && ['ac', 'work'].includes(view)) view = 'use';   // 교원: 에어컨·하자보증·CCTV 보기는 없다(사용자 요청 2026-11-30)
   $('tchNameBtn').textContent = `✏️ 교원 실 이름 수정: ${state.tchName ? '켬' : '끔'}`; $('tchNameBtn').classList.toggle('on', !!state.tchName);
+  $('drEditBtn').textContent = `🚪 문 수정하기: ${drEdit ? '켬' : '끔'}`; $('drEditBtn').classList.toggle('on', drEdit);
   renderCcList(); $('ccEditBtn').textContent = `📹 CCTV 수정하기: ${ccEdit ? '켬' : '끔'}`; $('ccEditBtn').classList.toggle('on', ccEdit);
-  const svg = $('plan'); svg.classList.toggle('ccedit', view === 'cctv' && ccEdit && !site); svg.classList.toggle('ccplace', view === 'cctv' && !site && !!(ccPlace || ccMoving)); svg.setAttribute('viewBox', `${x0} ${(y0 - padY).toFixed(2)} ${w} ${(h + 2.4 + 2 * padY).toFixed(2)}`); fitPlan(); svg.classList.toggle('site', site); svg.innerHTML = h_; if (site) poseSite();
+  const svg = $('plan'); svg.classList.toggle('ccedit', view === 'cctv' && ccEdit && !site); svg.classList.toggle('ccplace', view === 'cctv' && !site && !!(ccPlace || ccMoving) || drOn() && drPlace); svg.setAttribute('viewBox', `${x0} ${(y0 - padY).toFixed(2)} ${w} ${(h + 2.4 + 2 * padY).toFixed(2)}`); fitPlan(); svg.classList.toggle('site', site); svg.innerHTML = h_; if (site) poseSite();
 }
 function findSel() { const f = state.floors[cur]; return sel && roomsOf(f).find(r => r.key === sel); }
 function renderPanel() {
@@ -1833,7 +1842,7 @@ function renderTable() {
       for (const r of roomsOf(f)) { T.use[r.info.use] = (T.use[r.info.use] || 0) + 1; (r.info.works || []).forEach(wkAdd); } }
     for (const w of state.works || []) if (shown.some(([f]) => f.bld === w.b && (!w.fl || w.fl === f.name))) wkAdd(w);   // 층·건물 전체 공사·물품은 그 건물(층)이 보이면 한 번
     $('acTot').innerHTML = view === 'use' ? Object.keys(USES).filter(u => T.use[u]).map(u => `<b class="pu"><i class="sw" style="background:${USES[u]}"></i>${u} ${T.use[u]}실</b>`).join('')
-      : view === 'fire' ? ([['소화전', '옥내소화전'], ['펌프', '소방펌프'], ['탐지기', '화재탐지'], ['방화문', '방화문']].filter(([k]) => T.fire[k]).map(([k, t]) => `<b class="pf">${t} ${T.fire[k]}곳</b>`).join('') || '<b class="pf">소방시설 0곳</b>')
+      : view === 'fire' ? ([['소화전', '옥내소화전'], ['펌프', '소방펌프'], ['탐지기', '화재탐지'], ['방화문', '방화문']].filter(([k]) => T.fire[k]).map(([k, t]) => `<b class="pf">${t} ${T.fire[k]}곳</b>`).join('') || '<b class="pf">소방시설 0곳</b>') + drPills(shown)
       : view === 'work' ? `<b class="pw">보증 중 ${T.wk}건</b><b class="pw${T.wkSoon ? ' soon' : ''}">만료 임박 ${T.wkSoon}건</b>`
       : view === 'cctv' ? (() => { const n = [0, 0, 0]; for (const c of state.cctv || []) if (shown.some(([f]) => f.bld === c.b && f.name === c.f)) n[c.p || 0]++;
         return ccProg().map((t, k) => `<b class="pcc" data-ccp="${k}" style="--c:${CC_COL[k]}" title="눌러서 이 프로그램의 CCTV 목록 보기"><i></i>${esc(t)} ${n[k]}대</b>`).join('')
@@ -2379,7 +2388,7 @@ $('plan').onclick = e => {
     lastTap = { fi: +fi, t: now }; return pick();
     return siteEnter(+fi);
   }
-  if (view === 'cctv' && !ro() && ccClick(e)) return;
+  if (view === 'cctv' && !ro() && ccClick(e)) return; if (drOn() && drClick(e)) return;
   const t = e.target, pc = cur;
   if (t.dataset.f) cur = +t.dataset.f;
   if (t.dataset.w) { const [si, k] = t.dataset.w.split(':').map(Number); toggleWall(state.floors[cur].strips[si], k); sel = null; save(); render(); }
@@ -2796,6 +2805,68 @@ $('acTot').addEventListener('click', e => {
   if (e.target.closest('#ccAdd')) { ccPlace = !ccPlace; ccMoving = null; if ($('ccDlg').open) $('ccDlg').close(); return render(); }
   const p = e.target.closest('[data-ccp]'); if (p && !ro()) { const k = +p.dataset.ccp; ccListP = ccListP === k ? null : k; render(); }   // 프로그램 알약을 누르면 그 프로그램의 CCTV 목록(다시 누르면 닫힘)
 });
+// ── 문 고치기(사용자 요청 2026-12-29): CCTV처럼 놓고·끌어 옮기고·눌러 지운다. 소방·안전 보기에서 행정실만 ──
+// 놓은 자리는 가장 가까운 벽에 붙는다. 벽 양쪽이 모두 실이면 실 문, 한쪽이 건물 밖이면 건물 출입구가 된다.
+let drEdit = false, drPlace = false, drDrag = null, drDragged = false, drRaf = 0;
+const drOn = () => drEdit && view === 'fire' && !site && !ro();
+const DR_NAME = { x: '건물 출입구', r: '실 문', g: '어림으로 잡은 문' };
+function drOwn(f) {   // 처음 고치는 층: 도면에서 옮긴 문을 층 자료로 복사해 온다
+  f.dr ||= { x: doorsOf(f).map(([tf, x, y, nx, ny, to]) => { const c = TF[tf]([x, y]), q = TF[tf]([x + nx, y + ny]); return [c[0], c[1], q[0] - c[0], q[1] - c[1], to || '']; }), r: rdoorsOf(f).map(p => [...p]), n: [] };
+  return f.dr; }
+function drMarks(f, ev) {
+  const dot = (t, i, x, y, tip) => `<g class="drm ${t}" data-dr="${t}:${i}" data-x="${x}" data-y="${y}" transform="translate(${(+x).toFixed(2)} ${(+y).toFixed(2)})"><title>${DR_NAME[t]} — ${tip}</title><circle class="h" r="1.1"/><circle class="d" r="${t === 'x' ? .6 : .45}"/></g>`, d = f.dr || { x: doorsOf(f).map(([tf, x, y]) => TF[tf]([x, y])), r: rdoorsOf(f) };
+  return ((ev && ev.doors) || []).filter(c => !c.kn && !c.hall).map((c, i) => dot('g', i, c.p[0], c.p[1], '끌면 실제 자리로 옮겨지고, 누르면 없앨 수 있습니다')).join('')
+    + d.r.map((p, i) => dot('r', i, p[0], p[1], '끌어서 옮기기, 눌러서 지우기')).join('') + d.x.map((p, i) => dot('x', i, p[0], p[1], '끌어서 옮기기, 눌러서 지우기')).join('');
+}
+function drSnap(f, x, y) {   // 가장 가까운 벽 위의 자리 → { t: 'x' | 'r', v }
+  const rs = roomsOf(f).filter(r => r.info.area !== '0' && !/뚫림/.test(r.info.name)), at = (px, py) => rs.findIndex(r => (r.parts || [r.pts]).some(q => ccInPoly(px, py, q))), es = [];
+  for (const r of rs) for (const P of r.parts || [r.pts]) P.forEach((a, i) => { const b = P[(i + 1) % P.length], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < .8) return;
+    const u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L], t = Math.max(Math.min(.6, L / 2), Math.min(L - Math.min(.6, L / 2), (x - a[0]) * u[0] + (y - a[1]) * u[1])), p = [a[0] + u[0] * t, a[1] + u[1] * t]; es.push({ d: Math.hypot(p[0] - x, p[1] - y), p, n: [-u[1], u[0]] }); });
+  es.sort((a, b) => a.d - b.d);
+  for (const { d, p, n } of es) { if (d > 4) return null; const A = at(p[0] + n[0] * .4, p[1] + n[1] * .4), B = at(p[0] - n[0] * .4, p[1] - n[1] * .4); if (A === B) continue;   // 터 놓은 벽(같은 실)
+    const R = v => +v.toFixed(2); if (A >= 0 && B >= 0) return { t: 'r', v: [R(p[0]), R(p[1])] }; const k = A >= 0 ? 1 : -1; return { t: 'x', v: [R(p[0]), R(p[1]), +(n[0] * k).toFixed(4), +(n[1] * k).toFixed(4), ''] }; }
+  return null;
+}
+// 1층이 아닌 층의 바깥문은 대피 동선의 목적지가 되므로 한 번 묻는다(발코니 문 등을 잘못 넣지 않게)
+const drOk = async (f, t) => t !== 'x' || f.name === '1층' || await ask(`${f.name}의 바깥벽입니다. 이 문으로 땅까지 바로 나갈 수 있나요?\n발코니나 옥상으로 나가는 문이면 취소를 누르세요.`, { ok: '네, 나갈 수 있습니다' });
+async function drDone(fi, old, t, text) {   // 놓기·옮기기를 마침: 묻고, 아니라고 하면 되돌린다
+  const f = state.floors[fi]; if (!await drOk(f, t)) { const g = state.floors[fi]; if (old) g.dr = old; else delete g.dr; return render(); }
+  cur = fi; log(text); save(); render(); }
+function drClick(e) {
+  if (drDragged) return true; const h = e.target.closest('[data-dr]');
+  if (h && !drPlace) { drDel(h); return true; }
+  if (!drPlace) return false; const pt = ccPoint(e); if (!pt) return true; applyRemote(); const f = state.floors[pt.fi], s = drSnap(f, pt.x, pt.y);
+  if (!s) { ask('벽 가까이를 눌러 주세요.', { ok: '확인' }); return true; }
+  const old = f.dr && JSON.parse(JSON.stringify(f.dr)); drOwn(f)[s.t].push(s.v); drPlace = false; render(); drDone(pt.fi, old, s.t, `${DR_NAME[s.t]} 추가`); return true;
+}
+async function drDel(h) {
+  const [t, i] = h.dataset.dr.split(':'), x = +h.dataset.x, y = +h.dataset.y, fi = +h.closest('g[data-fl]').dataset.fl;
+  if (!await ask(t === 'g' ? '이 자리는 도면에 문이 없어 벽 가운데로 어림잡은 곳입니다.\n여기에 문이 없는 것으로 할까요? 문 자리가 다르면 끌어서 옮기세요.' : `이 ${DR_NAME[t]}을 지울까요?`, { danger: true })) return;
+  const f = state.floors[fi], d = drOwn(f); if (t === 'g') d.n.push([x, y]); else { const k = d[t].findIndex(p => Math.hypot(p[0] - x, p[1] - y) < .05); if (k < 0) return render(); d[t].splice(k, 1); }
+  cur = fi; log(`${DR_NAME[t]} 삭제`); save(); render();
+}
+function drPills(shown) {
+  if (!drEdit || ro()) return ''; if (site) return '<b class="pcc">문 수정은 건물·층에서</b>';
+  return `<button type="button" class="dr${drPlace ? ' on' : ''}" id="drAdd">${drPlace ? '벽을 누르세요 · 취소' : '＋ 문 놓기'}</button>` + (shown.some(([f]) => f.dr) ? '<button type="button" class="dr" id="drReset" title="보이는 층의 문을 처음 도면대로 되돌립니다">문 처음대로</button>' : '');
+}
+$('drEditBtn').onclick = () => { if (ro()) return; drEdit = !drEdit; drPlace = false; if (drEdit) { view = 'fire'; if (site) site = false; } $('setMenu').open = false; render(); if (drEdit) autoZoom(); };
+$('acTot').addEventListener('click', async e => {
+  if (e.target.closest('#drAdd')) { drPlace = !drPlace; return render(); }
+  if (e.target.closest('#drReset') && await ask('보이는 층에서 고친 문을 모두 지우고 처음 도면대로 되돌립니다. 계속할까요?', { danger: true })) { const b = state.floors[cur].bld; state.floors.forEach((f, i) => { if (allView ? f.bld === b : i === cur) delete f.dr; }); log('문 처음대로'); save(); render(); }
+});
+$('plan').addEventListener('pointerdown', e => { if (!drOn() || drPlace || e.button > 0) return;
+  let h = e.target.closest('[data-dr]'); if (!h) { let b = null; for (const x of $('plan').querySelectorAll('.drm')) { const r = x.querySelector('.d').getBoundingClientRect(), d = Math.hypot(r.left + r.width / 2 - e.clientX, r.top + r.height / 2 - e.clientY); if (d < 14 && (!b || d < b.d)) b = { x, d }; } h = b && b.x; }
+  if (!h) return; e.preventDefault(); e.stopPropagation(); const [t] = h.dataset.dr.split(':');
+  drDrag = { el: h, t, fi: +h.closest('g[data-fl]').dataset.fl, x: +h.dataset.x, y: +h.dataset.y, x0: e.clientX, y0: e.clientY, moved: false }; }, true);
+addEventListener('pointermove', e => { const d = drDrag; if (!d || !d.moved && Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < 4) return; e.preventDefault(); const f = state.floors[d.fi];
+  if (!d.moved) { d.moved = true; d.old = f.dr && JSON.parse(JSON.stringify(f.dr)); const o = JSON.parse(JSON.stringify(drOwn(f))); d.to = '';
+    if (d.t !== 'g') { const k = o[d.t].findIndex(p => Math.hypot(p[0] - d.x, p[1] - d.y) < .05); if (k >= 0) d.to = o[d.t].splice(k, 1)[0][4] || ''; } else o.n.push([d.x, d.y]); d.base = o; d.now = d.t; }
+  const g = $('plan').querySelector(`g[data-fl="${d.fi}"]`); if (!g) return; const q = new DOMPoint(e.clientX, e.clientY).matrixTransform(g.getScreenCTM().inverse()), s = drSnap(f, q.x, q.y); if (!s) return;
+  if (s.t === 'x') s.v[4] = d.to; d.now = s.t; f.dr = { ...d.base, [s.t]: [...d.base[s.t], s.v] };
+  if (!drRaf) drRaf = requestAnimationFrame(() => { drRaf = 0; render(); }); }, { passive: false });
+addEventListener('pointerup', () => { const d = drDrag; if (!d) return; drDrag = null; drDragged = true; setTimeout(() => { drDragged = false; }, 50);
+  if (!d.moved) return drDel(d.el); render(); drDone(d.fi, d.old, d.now === d.t ? 'r' : d.now, `${DR_NAME[d.now]} 위치 옮김`); });
+addEventListener('pointercancel', () => { const d = drDrag; if (!d) return; drDrag = null; if (d.moved) { if (d.old) state.floors[d.fi].dr = d.old; else delete state.floors[d.fi].dr; render(); } });
 // 물품 추가 창(사용자 요청 2026-11-30: 팝업으로, 조달코드는 비워도 됨)
 let itFor = '';
 $('it-n').onchange = () => { const v = $('it-n').value.trim(), hit = v && state.items.find(it => it.n === v && it.c); if (hit && !$('it-c').value.trim()) $('it-c').value = hit.c; };   // 대장에 있는 이름이면 그 조달코드를 채워 준다
@@ -2873,7 +2944,7 @@ function evacReport(floors = state.floors) {
   for (const f of floors) { let rs, e; try { rs = roomsOf(f); e = evacRoutes(f, rs); } catch (err) { out.push(`${f.bld} ${f.name}: 도면 오류 — ${err.message}`); continue; }
     if (!e) { out.push(`${f.bld} ${f.name}: 출입구(1층)나 계단이 없어 대피 동선을 그리지 못함`); continue; }
     const miss = rs.filter(r => r.info.use !== '공용' && !(e.dist[r.key] > 0)).map(r => r.info.name); if (miss.length) out.push(`${f.bld} ${f.name}: 대피 동선이 없는 실 — ${miss.join(', ')}`); }
-  for (const b of new Set(floors.map(f => f.bld))) { if (!SITE[b]) out.push(`${b}: 전체 배치 위치(site)가 없음`); if (!(DOORS[b] || []).length) out.push(`${b}: 건물 출입구(doors)가 없음`); }
+  for (const b of new Set(floors.map(f => f.bld))) { if (!SITE[b]) out.push(`${b}: 전체 배치 위치(site)가 없음`); if (!floors.some(f => f.bld === b && doorsOf(f).length)) out.push(`${b}: 건물 출입구(doors)가 없음`); }
   if (!GROUND.some(([n]) => /운동장/.test(n))) out.push('전체 배치: 대피할 운동장이 없음'); else if (!siteEvac().length) out.push('전체 배치: 건물 밖 대피 동선이 없음');
   return out;
 }
@@ -2881,7 +2952,7 @@ function evacReport(floors = state.floors) {
 if (new URLSearchParams(location.search).has('pcinit')) (async () => {
   const say = m => parent.postMessage({ pcinit: 1, ...m }, location.origin);
   try {
-    const c = await (await fetch('/api/pc/init', { headers: { 'x-pc': '1' } })).json(); if (!c.admin) throw new Error('이 PC에서만 할 수 있습니다');
+    const c = await (await fetch('/api/pc/init', { headers: { 'x-pc': '1', 'x-pw': sessionStorage.getItem('pc-pw') || '' } })).json(); if (!c.admin) throw new Error('이 PC에서만 할 수 있습니다');
     state = defaults(); state.tpw = c.teacher; state.reqWiped = REQ_WIPE; const t = Date.now(), body = { ['sec/' + c.admin]: { s: mainJson(), t }, ['pub/' + c.teacher]: { s: pubJson(), t }, open: { s: openJson(), t }, ['gate/' + c.admin]: t };
     if (!c.tw) body['tw/' + c.teacher] = { s: JSON.stringify({ items: [], memo: {} }), t };
     /* 저장을 기다리는 사이 서버의 옛 자료가 화면에 들어오면 state가 바뀌므로 결과는 먼저 세어 둔다(2026-12-29) */
