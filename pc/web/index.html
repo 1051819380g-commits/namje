@@ -2884,8 +2884,10 @@ if (new URLSearchParams(location.search).has('pcinit')) (async () => {
     const c = await (await fetch('/api/pc/init', { headers: { 'x-pc': '1' } })).json(); if (!c.admin) throw new Error('이 PC에서만 할 수 있습니다');
     state = defaults(); state.tpw = c.teacher; state.reqWiped = REQ_WIPE; const t = Date.now(), body = { ['sec/' + c.admin]: { s: mainJson(), t }, ['pub/' + c.teacher]: { s: pubJson(), t }, open: { s: openJson(), t }, ['gate/' + c.admin]: t };
     if (!c.tw) body['tw/' + c.teacher] = { s: JSON.stringify({ items: [], memo: {} }), t };
+    /* 저장을 기다리는 사이 서버의 옛 자료가 화면에 들어오면 state가 바뀌므로 결과는 먼저 세어 둔다(2026-12-29) */
+    const done = { ok: true, rooms: state.floors.reduce((a, f) => a + roomsOf(f).length, 0), floors: state.floors.length, warn: evacReport() };
     const r = await fetch('/db/.json', { method: 'PATCH', body: JSON.stringify(body) }); if (!r.ok) throw new Error('저장 실패 ' + r.status);
-    say({ ok: true, rooms: state.floors.reduce((a, f) => a + roomsOf(f).length, 0), floors: state.floors.length, warn: evacReport() });
+    say(done);
   } catch (e) { say({ ok: false, err: String(e.message || e) }); }
 })();
 render(); autoZoom();

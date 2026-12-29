@@ -30,7 +30,7 @@ import (
 	"time"
 )
 
-const version = "0.2-시험"
+const version = "0.2.1-시험"
 const defPort = 8787
 const planURL = "https://namje.pages.dev/api/plan" // 평면도 읽기 중계(relay/). 초대 코드가 있어야 한다
 
