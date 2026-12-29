@@ -1,0 +1,53 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>평면도로 도면 만들기</title><link rel="icon" href="/favicon-32.png">
+<style>
+:root{--ink:#16212e;--sub:#5a6879;--line:#d7dde6;--blue:#1b4f9c}
+*{box-sizing:border-box}body{margin:0;background:#eef1f5;color:var(--ink);font:15px/1.6 "Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all}[hidden]{display:none!important}
+header{background:#fff;border-bottom:1px solid var(--line);padding:14px 24px;display:flex;gap:14px;align-items:center;position:sticky;top:0;z-index:5}header b{font-size:18px}header a{color:var(--sub);text-decoration:none}header .sp{flex:1}
+main{max-width:1280px;margin:20px auto 60px;padding:0 24px;display:grid;gap:16px}section{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px 22px}
+h2{font-size:17px;margin:0 0 4px}p{margin:0;color:var(--sub)}label{font-weight:700;font-size:14px;display:grid;gap:4px}
+input,select{font:inherit;padding:8px 10px;border:1px solid #b9c3d0;border-radius:8px;background:#fff;color:inherit;min-width:0}
+button,.btn{font:inherit;font-weight:600;padding:8px 14px;border:1px solid #b9c3d0;border-radius:9px;background:#fff;color:var(--ink);cursor:pointer;display:inline-block}button:hover,.btn:hover{background:#f3f6fb}.go{background:var(--blue);border-color:var(--blue);color:#fff}.go:hover{background:#163f7e}button:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,.btn:focus-within{outline:3px solid #9bbcf0;outline-offset:1px}
+.row{display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin-top:12px}.err{color:#b3261e;font-weight:600}.good{color:#1d7a43;font-weight:600}
+.fl{border-top:1px solid #e8ecf2;margin-top:16px;padding-top:14px}.fl .row{margin-top:0;align-items:center}.fl .row input{width:120px}
+.pv{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:18px;margin-top:12px}.pv svg{width:100%;height:auto;max-height:78vh;border:1px solid var(--line);border-radius:10px;background:#fff;display:block}
+polygon{stroke:#16212e;cursor:pointer;fill-opacity:.55}polygon.on{stroke:#d1242f;fill-opacity:.8}text{text-anchor:middle;dominant-baseline:middle;pointer-events:none;font-weight:700;paint-order:stroke;stroke:#fff}
+.side{align-self:start;display:grid;gap:12px}.side ul{margin:0;padding-left:18px;color:#8a4b00}
+@media(max-width:860px){.pv{grid-template-columns:1fr}}
+</style></head><body>
+<header><b>평면도로 도면 만들기</b><a href="/manage">관리 화면으로</a><span class="sp"></span><span id="msg" role="status"></span><button class="go" id="apply" disabled>이 도면 쓰기</button></header>
+<main><section><h2>먼저 넣을 것</h2><p>층마다 평면도 그림 한 장이 필요합니다. PDF는 화면을 캡처해 PNG나 JPG로 넣어 주세요. 실 이름이 또렷하게 보일수록 잘 읽습니다.</p>
+<div class="row"><label>초대 코드<input id="code" autocomplete="off" spellcheck="false" style="width:200px"></label><p style="padding-bottom:8px">그림은 도면을 읽는 동안만 외부 AI(Claude)로 보내집니다.</p></div></section>
+<div id="bs" style="display:grid;gap:16px"></div><div><button id="addb">건물 더하기</button></div></main>
+<script src="/planmake.js"></script>
+<script>
+const $=id=>document.getElementById(id),el=(h)=>{const t=document.createElement('template');t.innerHTML=h.trim();return t.content.firstChild},esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const USE={'교실':'#d2e2f7','특별실':'#d4ead0','관리':'#f6e3b8','지원':'#ecd4e6','화장실':'#cde2e0','공용':'#eceef1','창고':'#e2dbcf'};
+const B=[];const say=(t,bad)=>{$('msg').textContent=t;$('msg').className=bad?'err':'good'};
+try{$('code').value=localStorage.getItem('plan-code')||''}catch(e){}
+// 모델이 다시 줄이지 않을 크기로 미리 줄인다(좌표가 어긋나지 않게)
+async function shrink(file){const im=await createImageBitmap(file);let k=Math.min(1,2560/Math.max(im.width,im.height));while(Math.ceil(im.width*k/28)*Math.ceil(im.height*k/28)>4700)k*=.98;if(Math.max(im.width,im.height)*k<1400)k=Math.min(3,1400/Math.max(im.width,im.height));while(Math.ceil(im.width*k/28)*Math.ceil(im.height*k/28)>4700)k*=.98;
+ const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);if(Math.min(c.width,c.height)<100)throw new Error('그림이 너무 작습니다');const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.imageSmoothingQuality='high';g.drawImage(im,0,0,c.width,c.height);let u=c.toDataURL('image/png');if(u.length>8e6)u=c.toDataURL('image/jpeg',.88);return{u,w:c.width,h:c.height}}
+const ready=()=>{$('apply').disabled=!B.length||!B.every(b=>b.floors.length&&b.floors.every(f=>f.read))||B.flatMap(b=>b.floors).some(f=>f.busy)};
+function addB(){const b={floors:[]},s=el(`<section><div class="row" style="margin:0"><label>건물 이름<input class="bn" value="${B.length?'별관':'본관'}"></label><label>1층 가로 길이(m)<input class="bw" type="number" min="5" max="400" step="0.1" style="width:130px"></label><p style="padding-bottom:8px">그림에서 가장 왼쪽 벽부터 오른쪽 벽까지. 모르면 지도에서 재도 됩니다.</p></div><div class="fs"></div><div class="row"><label class="btn">평면도 그림 고르기<input type="file" accept="image/png,image/jpeg,image/webp" multiple hidden></label><button class="rm">건물 빼기</button></div></section>`);
+ b.el=s;s.querySelector('[type=file]').onchange=e=>{for(const f of e.target.files)addF(b,f);e.target.value=''};s.querySelector('.rm').onclick=()=>{B.splice(B.indexOf(b),1);s.remove();ready()};B.push(b);$('bs').append(s);ready()}
+function guess(b,n){const m=n.match(/(지하|B)\s*(\d)/i);if(m)return`지하 ${m[2]}층`;const k=n.match(/(\d)\s*(층|F)/i);if(k)return k[1]+'층';for(let i=1;;i++)if(!b.floors.some(f=>f.name.value===i+'층'))return i+'층'}
+function addF(b,file){const f={busy:false},s=el(`<div class="fl"><div class="row"><input class="nm" aria-label="층 이름"><button class="go rd">도면 읽기</button><button class="rm">빼기</button><span class="st" role="status"></span></div><div class="pv" hidden></div></div>`);
+ f.name=s.querySelector('.nm');f.name.value=guess(b,file.name);f.st=s.querySelector('.st');f.pv=s.querySelector('.pv');b.floors.push(f);b.el.querySelector('.fs').append(s);
+ s.querySelector('.rm').onclick=()=>{b.floors.splice(b.floors.indexOf(f),1);s.remove();ready()};const bt=s.querySelector('.rd');
+ bt.onclick=async()=>{const code=$('code').value.trim();if(!code)return $('code').focus(),say('초대 코드를 넣어 주세요',1);try{localStorage.setItem('plan-code',code)}catch(e){}
+  f.busy=true;bt.disabled=true;ready();const t0=Date.now(),tm=setInterval(()=>{f.st.className='st';f.st.textContent=`읽는 중입니다… ${Math.round((Date.now()-t0)/1000)}초`},500);
+  try{f.img??=await shrink(file);const r=await fetch('/api/pc/read',{method:'POST',headers:{'x-pc':'1','x-plan-code':code},body:JSON.stringify({floor:f.name.value,w:f.img.w,h:f.img.h,media:f.img.u.slice(5,f.img.u.indexOf(';')),image:f.img.u.split(',')[1]})}),j=await r.json();if(!j.ok)throw new Error(j.error||'오류 '+r.status);
+   f.read=j.ok;f.sel=-1;draw(f);clearInterval(tm);f.st.className='st good';f.st.textContent=`실 ${f.read.rooms.length}곳을 읽었습니다`;bt.textContent='다시 읽기'}catch(x){clearInterval(tm);f.st.className='st err';f.st.textContent=x.message}
+  f.busy=false;bt.disabled=false;ready()};ready();return f}
+function draw(f){const{w,h,u}=f.img,R=f.read.rooms,z=Math.max(w,h)/75;f.pv.hidden=false;
+ f.pv.innerHTML=`<svg viewBox="0 0 ${w} ${h}"><image href="${u}" width="${w}" height="${h}" opacity=".55"/>${R.map((r,i)=>`<polygon data-i="${i}" class="${i===f.sel?'on':''}" points="${r.pts.map(p=>p.join(',')).join(' ')}" fill="${USE[r.use]}" stroke-width="${z/7}"/>`).join('')}${R.map(r=>{const c=PlanMake.cen(r.pts),bb=PlanMake.box(r.pts),fs=Math.min(z,(bb[2]-bb[0])/Math.max(2,r.name.length)*1.1);return`<text x="${c[0]}" y="${c[1]}" font-size="${fs}" stroke-width="${fs/5}">${esc(r.name)}</text>`}).join('')}${f.read.exits.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="${z/2}" fill="#d1242f"><title>건물 출입구</title></circle>`).join('')}</svg><div class="side"></div>`;
+ const sd=f.pv.querySelector('.side'),r=R[f.sel];sd.innerHTML=r?`<label>실 이름<input class="rn" value="${esc(r.name)}"></label><label>용도<select>${Object.keys(USE).map(k=>`<option${k===r.use?' selected':''}>${k}</option>`).join('')}</select></label><button class="del">이 실 지우기</button>`:`<p>틀린 실을 누르면 이름과 용도를 고치거나 지울 수 있습니다. 빨간 점은 건물 출입구입니다.</p>${f.read.unsure.length?`<div><b>확인해 주세요</b><ul>${f.read.unsure.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}`;
+ for(const p of f.pv.querySelectorAll('polygon'))p.onclick=()=>{f.sel=f.sel===+p.dataset.i?-1:+p.dataset.i;draw(f)};
+ if(r){sd.querySelector('.rn').onchange=e=>{r.name=e.target.value.trim()||r.name;draw(f)};sd.querySelector('select').onchange=e=>{r.use=e.target.value;draw(f)};sd.querySelector('.del').onclick=()=>{R.splice(f.sel,1);f.sel=-1;draw(f)}}}
+$('addb').onclick=addB;addB();
+$('apply').onclick=async()=>{for(const b of B){const n=b.el.querySelector('.bn'),w=b.el.querySelector('.bw');if(!n.value.trim())return n.focus(),say('건물 이름을 넣어 주세요',1);if(!(+w.value>=5))return w.focus(),say('1층 가로 길이를 넣어 주세요',1)}
+ if(!confirm('이 도면으로 배치도를 바꿉니다.\n보수요청·사용일정·물품은 남지만, 화면에서 고친 실 이름·벽·냉난방기·하자보증·CCTV는 새 도면에 없습니다.\n지금 자료는 백업해 둡니다. 바꿀까요?'))return;$('apply').disabled=true;
+ try{const lv=n=>/지하/.test(n)?-parseInt(n.replace(/\D/g,'')||1):parseInt(n)||0,{plan}=PlanMake.make('평면도로 만든 도면',B.map(b=>({name:b.el.querySelector('.bn').value.trim(),width:+b.el.querySelector('.bw').value,floors:b.floors.map(f=>({name:f.name.value.trim(),read:f.read})).sort((x,y)=>lv(x.name)-lv(y.name))})));
+  const r=await fetch('/api/pc/plan',{method:'POST',headers:{'x-pc':'1'},body:JSON.stringify(plan)}),j=await r.json();if(!r.ok)throw new Error(j.error);location.href='/manage#seed'}catch(x){say(x.message,1);$('apply').disabled=false}};
+</script></body></html>

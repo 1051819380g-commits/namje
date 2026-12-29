@@ -28,7 +28,7 @@ iframe{position:absolute;width:1200px;height:800px;left:-3000px;top:0;border:0}
  <form id="f"><label for="n">학교 이름</label><input type="text" id="n" maxlength="40" placeholder="예: 한빛고등학교" autocomplete="off">
  <div class="two"><div><label for="pa">행정실 암호 <small>모두 고칠 수 있음</small></label><input class="pw" type="text" id="pa" autocomplete="off" spellcheck="false"></div><div><label for="pt">교원 암호 <small>보수요청·일정 등록</small></label><input class="pw" type="text" id="pt" autocomplete="off" spellcheck="false"></div></div>
  <p style="margin-top:6px">미리 만들어 둔 암호를 그대로 써도 되고 바꿔도 됩니다. 영문·숫자 8자 이상. 나중에 이 화면에서 다시 볼 수 있습니다.</p>
- <label for="pf">도면 파일 <small>없으면 예시 학교 도면으로 시작하고, 나중에 넣어도 됩니다</small></label><input type="file" id="pf" accept=".json">
+ <label for="pf">도면 파일 <small>없으면 그냥 시작하세요. 시작한 뒤 평면도 그림으로 만들 수 있습니다</small></label><input type="file" id="pf" accept=".json">
  <div class="row"><button class="go" id="start">시작하기</button><span id="sm" role="status"></span></div></form>
  <details><summary>다른 PC에서 쓰던 자료 이어받기</summary><p style="margin:8px 0">쓰던 PC의 관리 화면에서 내려받은 자료 묶음(zip)을 고르세요.</p><input type="file" id="zf" accept=".zip"></details>
 </section>
@@ -45,7 +45,7 @@ iframe{position:absolute;width:1200px;height:800px;left:-3000px;top:0;border:0}
 <section id="more" hidden><h2>관리</h2>
  <div class="item"><div><h3>암호</h3><p>행정실 <code id="ca"></code> · 교원 <code id="ct"></code></p></div><button id="pwb">바꾸기</button></div>
  <div id="pwbox" hidden><div class="two"><div><label for="na">새 행정실 암호</label><input class="pw" type="text" id="na"></div><div><label for="nt">새 교원 암호</label><input class="pw" type="text" id="nt"></div></div><div class="row" style="margin-bottom:14px"><button class="go" id="pws">암호 바꾸기</button><span id="pm" role="status"></span></div></div>
- <div class="item"><div><h3>도면</h3><p>지금: <span id="cp"></span></p></div><button id="plb">도면 파일 넣기</button><input type="file" id="pf2" accept=".json" hidden></div><p id="plm" role="status" hidden></p>
+ <div class="item"><div><h3>도면</h3><p>지금: <span id="cp"></span></p></div><div class="row"><button class="go" id="mkb">평면도로 만들기</button><button id="plb">도면 파일 넣기</button></div><input type="file" id="pf2" accept=".json" hidden></div><p id="plm" role="status" hidden></p>
  <div class="item"><div><h3>자료 옮기기·보관</h3><p>모든 자료를 한 파일로 받습니다. 다른 PC로 옮길 때도 씁니다.</p></div><button id="exb">자료 내려받기</button></div>
  <div class="item"><div><h3>프로그램</h3><p id="md"></p></div><div class="row"><button id="unb" hidden>설치 방식 바꾸기</button><button id="qb">끄기</button></div></div></section>
 </main><iframe id="fr" hidden title="처음 자료 만들기"></iframe>
@@ -83,10 +83,11 @@ $('nc').onclick=async()=>{$('nr').textContent='검사하는 중입니다…';con
  $('nr').innerHTML='<table style="margin-top:12px"><tbody>'+L.map(([k,n])=>`<tr><td>${n}</td><td class="${o[k]==='ok'?'good':'err'}">${o[k]==='ok'?'열림':'막힘'}</td></tr>`).join('')+'</tbody></table>'};
 $('pwb').onclick=()=>{$('pwbox').hidden=!$('pwbox').hidden;$('na').value=S.admin;$('nt').value=S.teacher};
 $('pws').onclick=async()=>{try{await pc('password',{admin:$('na').value.trim(),teacher:$('nt').value.trim()});msg('pm','바꿨습니다. 모든 기기에서 새 암호를 넣어야 합니다.');draw()}catch(x){msg('pm',x.message,1)}};
-$('plb').onclick=()=>$('pf2').click();
+$('plb').onclick=()=>$('pf2').click();$('mkb').onclick=()=>location.href='/make';
 $('pf2').onchange=async()=>{const b=$('pf2').files[0];$('pf2').value='';if(!b||!confirm('도면을 새 파일로 바꿉니다.\n보수요청·사용일정·물품은 남지만, 화면에서 고친 실 이름·벽·냉난방기·하자보증·CCTV는 새 도면에 없습니다.\n지금 자료는 백업해 둡니다. 바꿀까요?'))return;msg('plm','넣는 중입니다…');try{await pc('plan',b,true);msg('plm',planNote(await seed()));draw()}catch(x){msg('plm',x.message,1)}};
 $('exb').onclick=async()=>{const b=await pc('export'),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='배치도_자료_'+new Date().toLocaleDateString('sv')+'.zip';a.click()};
 $('unb').onclick=async()=>{if(!confirm('프로그램을 끕니다. 설치 파일을 다시 실행하면 설치 방식을 새로 고를 수 있습니다.\n자료는 그대로 남습니다.'))return;await pc('uninstall');draw()};
 $('qb').onclick=async()=>{if(!confirm('프로그램을 끄면 교직원도 배치도를 볼 수 없습니다. 끌까요?'))return;await pc('quit');setTimeout(draw,1200)};
+if(location.hash==='#seed'){history.replaceState(null,'','/manage');busy=true;(async()=>{try{const r=await seed();await draw();msg('plm',planNote(r));$('plm').scrollIntoView({block:'center'})}catch(x){await draw();msg('plm',x.message,1)}busy=false})()}
 draw();setInterval(()=>document.hidden||draw(),3000);
 </script></body></html>

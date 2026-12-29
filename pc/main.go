@@ -30,8 +30,9 @@ import (
 	"time"
 )
 
-const version = "0.1-시험"
+const version = "0.2-시험"
 const defPort = 8787
+const planURL = "https://namje.pages.dev/api/plan" // 평면도 읽기 중계(relay/). 초대 코드가 있어야 한다
 
 //go:embed web
 var webFS embed.FS
@@ -686,6 +687,32 @@ func (a *App) pc(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		ok()
+	case "read": // 평면도 한 층을 중계 서버로 보내고 읽은 결과를 그대로 돌려준다
+		b, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 9<<20))
+		if bad(err) {
+			return
+		}
+		u := os.Getenv("BAECHI_PLAN_URL")
+		if u == "" {
+			u = planURL
+		}
+		q, _ := http.NewRequestWithContext(r.Context(), "POST", u, bytes.NewReader(b))
+		q.Header.Set("Content-Type", "application/json")
+		q.Header.Set("X-Plan-Code", r.Header.Get("X-Plan-Code"))
+		res, err := (&http.Client{Timeout: 10 * time.Minute}).Do(q)
+		if err != nil {
+			fail(w, 502, "도면을 읽는 서버에 닿지 못했습니다. 인터넷이나 학교망 차단을 확인해 주세요")
+			return
+		}
+		defer res.Body.Close()
+		x, err := io.ReadAll(io.LimitReader(res.Body, 4<<20))
+		if err != nil || !json.Valid(x) {
+			fail(w, 502, "도면을 읽는 서버의 답을 받지 못했습니다. 다시 해 주세요")
+			return
+		}
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		w.WriteHeader(res.StatusCode)
+		w.Write(x)
 	case "import":
 		if c.Admin != "" {
 			fail(w, 400, "이미 쓰고 있는 자료가 있어 이어받을 수 없습니다")
@@ -841,6 +868,13 @@ func (a *App) routes() http.Handler {
 		var p bytes.Buffer
 		json.HTMLEscape(&p, a.plan())
 		fmt.Fprintf(w, "window.PC=%s;window.PLAN=%s;", pc, p.Bytes())
+	})
+	m.HandleFunc("/make", func(w http.ResponseWriter, r *http.Request) {
+		if !isLocal(r) {
+			http.Error(w, "도면 만들기는 배치도를 설치한 PC에서만 열립니다.", 403)
+			return
+		}
+		a.page("make.html")(w, r)
 	})
 	m.HandleFunc("/manage", func(w http.ResponseWriter, r *http.Request) {
 		if !isLocal(r) {
