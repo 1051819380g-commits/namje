@@ -1,0 +1,78 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>배치도 관리</title><link rel="icon" href="/favicon-32.png">
+<style>
+:root{--ink:#16212e;--sub:#5a6879;--line:#d7dde6;--blue:#1b4f9c;--bg:#eef1f5}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 "Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all}
+[hidden]{display:none!important}
+header{background:#fff;border-bottom:1px solid var(--line);padding:14px 24px}header>div{max-width:920px;margin:auto;display:flex;align-items:center;gap:12px}header b{font-size:18px}header span{color:var(--sub);font-size:13px}header button{margin-left:auto}
+main{max-width:920px;margin:22px auto 60px;padding:0 24px;display:grid;gap:16px}
+section{background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px 24px}
+h2{font-size:18px;margin:0 0 4px;line-height:1.4}h3{font-size:15px;margin:0 0 4px}p{margin:0 0 12px;color:var(--sub)}
+label{display:block;font-weight:700;margin:14px 0 4px}label small{font-weight:400;color:var(--sub)}
+input[type=text],input[type=password]{width:100%;font:inherit;padding:10px 12px;border:1px solid #b9c3d0;border-radius:9px;background:#fff;color:inherit}input.pw{font-family:Consolas,monospace;font-size:17px;letter-spacing:1px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+button{font:inherit;font-weight:600;padding:9px 15px;border:1px solid #b9c3d0;border-radius:9px;background:#fff;color:var(--ink);cursor:pointer}button:hover{background:#f3f6fb}button.go{background:var(--blue);border-color:var(--blue);color:#fff}button.go:hover{background:#163f7e}button:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus-visible,a:focus-visible,.pick:focus-within{outline:3px solid #9bbcf0;outline-offset:1px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:16px}
+.err{color:#b3261e;font-weight:600}.good{color:#1d7a43;font-weight:600}
+.pick{display:block;margin:0;border:1px solid #b9c3d0;border-radius:12px;padding:16px;cursor:pointer;font-weight:400}.pick:has(:checked){border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue);background:#f5f8fe}.pick b{display:block;font-size:16px}.pick input{position:absolute;opacity:0}.pick span{color:var(--sub);display:block}
+.addr{display:flex;gap:24px;align-items:center}.addr>div:first-child{flex:none;width:148px;height:148px}.addr svg{width:100%;height:100%;display:block}.url{font-size:23px;font-weight:700;line-height:1.35;word-break:break-all;color:var(--blue)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:7px 10px 7px 0;border-bottom:1px solid #e8ecf2}th{color:var(--sub);font-weight:600;font-size:13px}
+.item{display:flex;gap:16px;align-items:center;justify-content:space-between;padding:14px 0;border-top:1px solid #e8ecf2}.item:first-of-type{border-top:0}.item p{margin:0}.item>button,.item>.row{flex:none;margin:0}
+details{margin-top:12px;color:var(--sub);font-size:13px}pre{white-space:pre-wrap;word-break:break-all;margin:6px 0 0}
+iframe{position:absolute;width:1200px;height:800px;left:-3000px;top:0;border:0}
+@media(max-width:640px){.two{grid-template-columns:1fr}.addr{flex-direction:column;align-items:flex-start}.item{flex-direction:column;align-items:flex-start}}
+</style></head><body>
+<header><div><b id="ttl">학교 배치도</b><span id="ver"></span><button id="open" hidden>배치도 열기</button></div></header>
+<main>
+<section id="login" hidden><h2 id="lh"></h2><p id="lp"></p><form id="lf"><label for="lk" id="ll"></label><input type="password" id="lk" class="pw" autocomplete="current-password"><div class="row"><button class="go">확인</button><span id="lm" role="status"></span></div></form></section>
+<section id="setup" hidden><h2>우리 학교 배치도 시작하기</h2><p>학교 이름과 암호만 정하면 됩니다. 도면은 시작한 뒤 평면도로 만듭니다.</p>
+ <form id="f"><label for="n">학교 이름</label><input type="text" id="n" maxlength="40" placeholder="예: 한빛고등학교" autocomplete="off">
+ <div class="two"><div><label for="pa">행정실 암호 <small>모두 고칠 수 있음</small></label><input class="pw" type="text" id="pa" autocomplete="off" spellcheck="false"></div><div><label for="pt">교원 암호 <small>보수요청·일정 등록</small></label><input class="pw" type="text" id="pt" autocomplete="off" spellcheck="false"></div></div>
+ <p style="margin-top:6px"><b>두 암호를 지금 적어 두세요.</b> 행정실 암호를 잊으면 이 화면에 다시 들어올 수 없습니다. 영문·숫자 8자 이상.</p>
+ <div class="row"><button class="go" id="start">시작하기</button><span id="sm" role="status"></span></div></form>
+ <details><summary>쓰던 자료 이어받기 (PC 설치판이나 다른 주소에서 받은 zip)</summary><p style="margin:8px 0">자료 묶음 안에 있는 학교 이름과 암호를 그대로 씁니다.</p><input type="file" id="zf" accept=".zip"></details></section>
+<section id="addr" hidden><h2>교직원이 접속하는 주소</h2><p>학교 안팎 어디서나 같은 주소로 열립니다. 컴퓨터를 꺼도 됩니다.</p>
+ <div class="addr"><div id="qr1"></div><div><div class="url" id="u1"></div><p style="margin:6px 0 0">교원 암호 <code id="ct"></code> 를 함께 알려 주세요. 암호가 없어도 실 배치는 보입니다.</p><div class="row" style="margin-top:10px"><button id="cp1">주소 복사</button></div></div></div></section>
+<section id="more" hidden><h2>관리</h2>
+ <div class="item"><div><h3>도면</h3><p>지금: <span id="cp"></span></p></div><div class="row"><button class="go" id="mkb">평면도로 만들기</button><button id="plb">도면 파일 넣기</button><button id="und" hidden>바꾸기 전으로</button></div><input type="file" id="pf2" accept=".json" hidden></div><p id="plm" role="status" hidden></p>
+ <div class="item"><div><h3>학교 이름</h3><p id="nm"></p></div><button id="rnb">바꾸기</button></div>
+ <div class="item"><div><h3>암호</h3><p>행정실 <code id="ca"></code> · 교원 <code id="ct2"></code></p></div><button id="pwb">바꾸기</button></div>
+ <div id="pwbox" hidden><div class="two"><div><label for="na">새 행정실 암호</label><input class="pw" type="text" id="na"></div><div><label for="nt">새 교원 암호</label><input class="pw" type="text" id="nt"></div></div><div class="row" style="margin-bottom:14px"><button class="go" id="pws">암호 바꾸기</button><span id="pm" role="status"></span></div></div>
+ <div class="item"><div><h3>자료 보관</h3><p>모든 자료를 한 파일로 받습니다. 한 달에 한 번은 받아 두세요. <span id="sz"></span></p></div><button id="exb">자료 내려받기</button></div><p id="exm" role="status" hidden></p>
+ <div class="item"><div><h3>이 화면에서 나가기</h3><p>함께 쓰는 PC라면 나가 주세요.</p></div><button id="out">나가기</button></div></section>
+</main><iframe id="fr" hidden title="처음 자료 만들기"></iframe>
+<script src="/qrcode.js"></script><script src="/zip.js"></script>
+<script>
+const $=id=>document.getElementById(id),SS={get:()=>{try{return sessionStorage.getItem('pc-pw')||''}catch(e){return''}},set:v=>{try{v?sessionStorage.setItem('pc-pw',v):sessionStorage.removeItem('pc-pw')}catch(e){}}};
+let S=null;const HD=()=>({'x-pc':'1','x-pw':SS.get()});
+async function pc(act,body,raw){const g=['status','init','keys'].includes(act),r=await fetch('/api/pc/'+act,{method:g?'GET':'POST',headers:HD(),body:g?undefined:raw?body:JSON.stringify(body||{})}),j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||'오류 '+r.status),{status:r.status});return j}
+const msg=(id,t,bad)=>{const e=$(id);e.hidden=false;e.textContent=t;e.className=bad?'err':'good'};
+const mkpw=()=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',b=crypto.getRandomValues(new Uint32Array(10));return [...b].map(x=>a[x%a.length]).join('')};
+const seed=()=>new Promise((ok,no)=>{const f=$('fr'),t=setTimeout(()=>done(no,new Error('도면을 읽는 데 너무 오래 걸립니다')),30000),done=(g,v)=>{clearTimeout(t);removeEventListener('message',on);f.hidden=true;f.src='about:blank';g(v)},on=e=>{if(e.source===f.contentWindow&&e.origin===location.origin&&e.data&&e.data.pcinit)e.data.ok?done(ok,e.data):done(no,new Error(e.data.err))};addEventListener('message',on);f.hidden=false;f.src='/?pcinit=1'});
+const planNote=r=>`${r.floors}개 층, 실 ${r.rooms}곳을 넣었습니다.`+(r.warn.length?` 비상대피도에서 확인할 곳 ${r.warn.length}건: ${r.warn.slice(0,4).join(' / ')}`:' 비상대피도도 모든 층에 그려졌습니다.');
+const show=(...ids)=>{for(const i of ['login','setup','addr','more'])$(i).hidden=!ids.includes(i);$('open').hidden=!ids.includes('more')};
+async function draw(){
+ if(!SS.get()){const s=await (await fetch('/api/pc/status',{headers:{'x-pc':'1'}})).json();$('ttl').textContent=s.name?s.name+' 배치도 관리':'학교 배치도';$('ver').textContent='구름판 '+s.version;
+  $('lh').textContent=s.setup?'관리 화면 들어가기':'처음 여는 화면입니다';$('ll').textContent=s.setup?'행정실 암호':'설치 암호';$('lp').textContent=s.setup?'':s.keySet?'Cloudflare에서 설치할 때 SETUP_KEY 칸에 넣은 글자를 넣어 주세요.':'Cloudflare 설정(Settings → Variables and Secrets)에 SETUP_KEY라는 이름으로 설치 암호를 먼저 넣어 주세요.';show('login');$('lk').focus();return}
+ try{S=await pc('status')}catch(x){if(x.status===403||x.status===429){SS.set('');await draw();msg('lm',x.message,1);return}throw x}
+ $('ver').textContent='구름판 '+S.version;if(!S.setup)return show('setup');
+ if(!S.ready){show('more');msg('plm','첫 자료를 만드는 중입니다…');try{const r=await seed();S=await pc('status');msg('plm',planNote(r))}catch(x){msg('plm',x.message,1)}}
+ show('addr','more');$('ttl').textContent=S.name+' 배치도 관리';const u=location.origin;$('u1').textContent=u.replace(/^https:\/\//,'');if(!$('qr1').firstChild){const q=qrcode(0,'M');q.addData(u);q.make();$('qr1').innerHTML=q.createSvgTag({cellSize:4,margin:0,scalable:true})}
+ $('ca').textContent=S.admin;$('ct').textContent=$('ct2').textContent=S.teacher;$('nm').textContent=S.name;$('cp').textContent=S.plan;$('und').hidden=!S.snap;$('sz').textContent=`지금 ${(S.bytes/1048576).toFixed(1)}MB`}
+$('lf').onsubmit=async e=>{e.preventDefault();const v=$('lk').value.trim();if(!v)return;SS.set(v);$('lm').textContent='';$('lk').value='';await draw()};
+$('pa').value=mkpw();$('pt').value=mkpw();
+$('f').onsubmit=async e=>{e.preventDefault();$('start').disabled=true;msg('sm','만드는 중입니다…');try{const a=$('pa').value.trim();await pc('setup',{name:$('n').value,admin:a,teacher:$('pt').value.trim()});SS.set(a);await draw()}catch(x){msg('sm',x.message,1)}$('start').disabled=false};
+$('zf').onchange=async()=>{const b=$('zf').files[0];if(!b)return;try{const z=await Zip.open(b);if(!z.has('config.json')||!z.has('sec.json'))throw new Error('배치도 프로그램에서 내려받은 자료 묶음이 아닙니다');const c=JSON.parse(new TextDecoder().decode(await z.get('config.json')())),L=[...z.keys()].filter(k=>k!=='config.json'&&!k.endsWith('/'));let i=0;for(const k of L){msg('sm',`이어받는 중입니다… ${++i}/${L.length}`);const v=await z.get(k)();const r=await fetch('/api/pc/put?k='+encodeURIComponent(k),{method:'POST',headers:HD(),body:v});if(!r.ok&&r.status!==400)throw new Error((await r.json()).error)}await pc('adopt',c);SS.set(c.Admin);$('sm').textContent='';await draw()}catch(x){msg('sm',x.message,1)}};
+$('open').onclick=()=>window.open('/#'+S.admin,'_blank','noopener');
+$('cp1').onclick=async()=>{await navigator.clipboard.writeText(location.origin);$('cp1').textContent='복사했습니다';setTimeout(()=>$('cp1').textContent='주소 복사',1500)};
+$('rnb').onclick=async()=>{const n=prompt('학교 이름',S.name);if(n&&n.trim())try{await pc('rename',{name:n});draw()}catch(x){alert(x.message)}};
+$('pwb').onclick=()=>{$('pwbox').hidden=!$('pwbox').hidden;$('na').value=S.admin;$('nt').value=S.teacher};
+$('pws').onclick=async()=>{try{const a=$('na').value.trim();await pc('password',{admin:a,teacher:$('nt').value.trim()});SS.set(a);msg('pm','바꿨습니다. 모든 기기에서 새 암호를 넣어야 합니다.');draw()}catch(x){msg('pm',x.message,1)}};
+$('mkb').onclick=()=>location.href='/make';$('plb').onclick=()=>$('pf2').click();
+$('pf2').onchange=async()=>{const b=$('pf2').files[0];$('pf2').value='';if(!b||!confirm('도면을 새 파일로 바꿉니다.\n보수요청·사용일정·물품은 남지만, 화면에서 고친 실 이름·벽·문·냉난방기·하자보증·CCTV는 새 도면에 없습니다.\n「바꾸기 전으로」로 한 번 되돌릴 수 있습니다. 바꿀까요?'))return;msg('plm','넣는 중입니다…');try{await pc('plan',b,true);msg('plm',planNote(await seed()));draw()}catch(x){msg('plm',x.message,1)}};
+$('und').onclick=async()=>{const s=JSON.parse(S.snap);if(!confirm(`${new Date(s.t).toLocaleString('ko-KR')}에 도면을 바꾸기 전(${s.plan}) 상태로 되돌립니다.\n그 뒤에 화면에서 고친 실 이름·벽·문 등은 사라집니다. 되돌릴까요?`))return;try{await pc('undo');msg('plm','되돌렸습니다.');draw()}catch(x){msg('plm',x.message,1)}};
+$('exb').onclick=async()=>{$('exb').disabled=true;try{const o=await pc('keys'),F=[['config.json',new TextEncoder().encode(JSON.stringify(o.config))]];let i=0;for(const k of o.keys){msg('exm',`자료를 모으는 중입니다… ${++i}/${o.keys.length}`);const r=await fetch('/api/pc/blob?k='+encodeURIComponent(k),{headers:HD()});if(!r.ok)throw new Error('받지 못한 자료가 있습니다: '+k);F.push([k,new Uint8Array(await r.arrayBuffer())])}
+ const a=document.createElement('a');a.href=URL.createObjectURL(Zip.make(F));a.download='배치도_자료_'+new Date().toLocaleDateString('sv')+'.zip';a.click();msg('exm','받았습니다. 암호가 들어 있는 파일이니 안전한 곳에 두세요.')}catch(x){msg('exm',x.message,1)}$('exb').disabled=false};
+$('out').onclick=()=>{SS.set('');location.reload()};
+(async()=>{const mk=location.hash==='#seed'&&SS.get();if(mk)history.replaceState(null,'','/manage');await draw();if(mk&&S&&S.setup)try{const r=await seed();await draw();msg('plm',planNote(r));$('plm').scrollIntoView({block:'center'})}catch(x){msg('plm',x.message,1)}})();
+</script></body></html>

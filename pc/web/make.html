@@ -17,13 +17,16 @@ polygon{stroke:#16212e;cursor:pointer;fill-opacity:.55}circle{cursor:move;touch-
 </style></head><body>
 <header><b>평면도로 도면 만들기</b><a href="/manage">관리 화면으로</a><span class="sp"></span><span id="msg" role="status"></span><button class="go" id="apply" disabled>이 도면 쓰기</button></header>
 <main><section><h2>먼저 넣을 것</h2><p>층마다 평면도 한 장이 필요합니다. PDF, PNG, JPG를 그대로 넣으면 됩니다. PDF에 쪽이 여럿이면 쓸 쪽을 고릅니다.</p>
-<div class="row"><label>초대 코드<input id="code" autocomplete="off" spellcheck="false" style="width:200px"></label><p style="padding-bottom:8px">그림은 도면을 읽는 동안만 외부 AI(Claude)로 보내집니다.</p></div></section>
+<div class="row"><label id="cl">초대 코드<input id="code" autocomplete="off" spellcheck="false" style="width:200px"></label><p style="padding-bottom:8px">그림은 도면을 읽는 동안만 외부 AI(Claude)로 보내집니다.</p></div></section>
 <div id="bs" style="display:grid;gap:16px"></div><div><button id="addb">건물 더하기</button></div></main>
 <script src="/planmake.js"></script>
 <script>
 const $=id=>document.getElementById(id),el=(h)=>{const t=document.createElement('template');t.innerHTML=h.trim();return t.content.firstChild},esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const USE={'교실':'#d2e2f7','특별실':'#d4ead0','관리':'#f6e3b8','지원':'#ecd4e6','화장실':'#cde2e0','공용':'#eceef1','창고':'#e2dbcf'};
 const B=[];const say=(t,bad)=>{$('msg').textContent=t;$('msg').className=bad?'err':'good'};
+// 구름판에서는 관리 화면에서 넣은 행정실 암호를 함께 보내고, 학교에 자기 Claude API 키가 있으면 초대 코드 없이 읽는다
+let PW='';try{PW=sessionStorage.getItem('pc-pw')||''}catch(e){}const HD={'x-pc':'1',...(PW?{'x-pw':PW}:{})};let own=false;
+fetch('/api/pc/status',{headers:HD}).then(r=>r.json()).then(s=>{if(s.error||s.cloud&&!PW)return location.href='/manage';own=!!s.ownKey;$('cl').hidden=own}).catch(()=>{});
 try{$('code').value=localStorage.getItem('plan-code')||''}catch(e){}
 // 원본(그림·PDF 한 쪽)에서 고른 부분만, 모델이 다시 줄이지 않을 크기로 그린다(좌표가 어긋나지 않게). c = 자른 자리 [왼, 위, 오른, 아래] 0~1
 async function shrink(src,c){const W=src.w*(c[2]-c[0]),H=src.h*(c[3]-c[1]),L=Math.max(W,H);let k=src.pdf?2560/L:Math.min(1,2560/L);if(L*k<1400)k=Math.min(3,1400/L);while(Math.ceil(W*k/28)*Math.ceil(H*k/28)>4700)k*=.98;
@@ -48,9 +51,9 @@ function guess(b,n){const g=floorOf(n);if(g&&!b.floors.some(f=>f.name.value===g)
 function addF(b,src){const f={busy:false,src,crop:[0,0,1,1]},s=el(`<div class="fl"><div class="row"><input class="nm" aria-label="층 이름"><button class="go rd">도면 읽기</button><button class="cr">자르기 처음대로</button><button class="rm">빼기</button><span class="st" role="status"></span></div><div class="pv" hidden></div></div>`);
  f.name=s.querySelector('.nm');f.name.value=guess(b,src.name);f.st=s.querySelector('.st');f.pv=s.querySelector('.pv');b.floors.push(f);b.el.querySelector('.fs').append(s);
  s.querySelector('.rm').onclick=()=>{b.floors.splice(b.floors.indexOf(f),1);s.remove();ready()};const bt=s.querySelector('.rd'),cr=s.querySelector('.cr');cr.onclick=()=>{f.crop=[0,0,1,1];f.read=f.img=null;bt.textContent='도면 읽기';f.st.textContent='';pre(f);ready()};f.cr=cr;pre(f);
- bt.onclick=async()=>{const code=$('code').value.trim();if(!code)return $('code').focus(),say('초대 코드를 넣어 주세요',1);try{localStorage.setItem('plan-code',code)}catch(e){}
+ bt.onclick=async()=>{const code=$('code').value.trim();if(!own&&!code)return $('code').focus(),say('초대 코드를 넣어 주세요',1);try{localStorage.setItem('plan-code',code)}catch(e){}
   f.busy=true;bt.disabled=true;ready();const t0=Date.now(),tm=setInterval(()=>{f.st.className='st';f.st.textContent=`읽는 중입니다… ${Math.round((Date.now()-t0)/1000)}초`},500);
-  try{f.img=await shrink(f.src,f.crop);const r=await fetch('/api/pc/read',{method:'POST',headers:{'x-pc':'1','x-plan-code':code},body:JSON.stringify({floor:f.name.value,w:f.img.w,h:f.img.h,media:f.img.u.slice(5,f.img.u.indexOf(';')),image:f.img.u.split(',')[1]})}),j=await r.json();if(!j.ok)throw new Error(j.error||'오류 '+r.status);
+  try{f.img=await shrink(f.src,f.crop);const md=f.img.u.slice(5,f.img.u.indexOf(';')),r=own?await fetch('/api/pc/read?'+new URLSearchParams({own:1,floor:f.name.value,w:f.img.w,h:f.img.h,media:md}),{method:'POST',headers:HD,body:f.img.u.split(',')[1]}):await fetch('/api/pc/read',{method:'POST',headers:{...HD,'x-plan-code':code},body:JSON.stringify({floor:f.name.value,w:f.img.w,h:f.img.h,media:md,image:f.img.u.split(',')[1]})}),j=await r.json();if(!j.ok)throw new Error(j.error||'오류 '+r.status);
    f.read=j.ok;f.sel=-1;f.cr.textContent='다시 자르기';draw(f);clearInterval(tm);f.st.className='st good';f.st.textContent=`실 ${f.read.rooms.length}곳을 읽었습니다`;bt.textContent='다시 읽기'}catch(x){clearInterval(tm);f.st.className='st err';f.st.textContent=x.message}
   f.busy=false;bt.disabled=false;ready()};ready();return f}
 // 읽기 전 미리보기: 끌어서 건물 부분만 남긴다(표제란·옆 도면이 있으면 실이 작게 보여 덜 정확하다)
@@ -70,5 +73,5 @@ $('addb').onclick=addB;addB();
 $('apply').onclick=async()=>{for(const b of B){const n=b.el.querySelector('.bn'),w=b.el.querySelector('.bw');if(!n.value.trim())return n.focus(),say('건물 이름을 넣어 주세요',1);if(!(+w.value>=5))return w.focus(),say('1층 가로 길이를 넣어 주세요',1)}
  if(!confirm('이 도면으로 배치도를 바꿉니다.\n보수요청·사용일정·물품은 남지만, 화면에서 고친 실 이름·벽·냉난방기·하자보증·CCTV는 새 도면에 없습니다.\n지금 자료는 백업해 둡니다. 바꿀까요?'))return;$('apply').disabled=true;
  try{const lv=n=>/지하/.test(n)?-parseInt(n.replace(/\D/g,'')||1):parseInt(n)||0,{plan}=PlanMake.make('평면도로 만든 도면',B.map(b=>({name:b.el.querySelector('.bn').value.trim(),width:+b.el.querySelector('.bw').value,floors:b.floors.map(f=>({name:f.name.value.trim(),read:f.read})).sort((x,y)=>lv(x.name)-lv(y.name))})));
-  const r=await fetch('/api/pc/plan',{method:'POST',headers:{'x-pc':'1'},body:JSON.stringify(plan)}),j=await r.json();if(!r.ok)throw new Error(j.error);location.href='/manage#seed'}catch(x){say(x.message,1);$('apply').disabled=false}};
+  const r=await fetch('/api/pc/plan',{method:'POST',headers:HD,body:JSON.stringify(plan)}),j=await r.json();if(!r.ok)throw new Error(j.error);location.href='/manage#seed'}catch(x){say(x.message,1);$('apply').disabled=false}};
 </script></body></html>

@@ -1,0 +1,12 @@
+{
+  "name": "school-baechi",
+  "private": true,
+  "scripts": { "deploy": "wrangler deploy", "dev": "wrangler dev" },
+  "devDependencies": { "wrangler": "^4.177.0" },
+  "cloudflare": {
+    "bindings": {
+      "SETUP_KEY": { "description": "설치 암호: 아무 글자나 8자 이상 정해서 넣고 적어 두세요. 처음 열 때 한 번 묻습니다." },
+      "ANTHROPIC_API_KEY": { "description": "선택: 평면도를 우리 학교 Claude API로 읽으려면 키를 넣으세요. 초대 코드를 받았으면 none 이라고 넣으면 됩니다." }
+    }
+  }
+}

@@ -705,9 +705,14 @@ const SCHOOL = { name: PC.name, key: 'baechi-' + PC.id, db: '/db', groups: PLAN.
 // 함께 쓰기: 원래 화면은 EventSource 3개로 바뀐 것을 받는다. http에서는 브라우저가 한 주소에 6개까지만 이어 줘 창을 둘만 열어도 막히므로,
 // 설치판은 /api/watch 하나로 모아 묻는다(교내: 바뀔 때까지 25초 기다림, 밖에서 터널로 열 때와 창이 뒤로 갔을 때: 짧게 묻기).
 const Live = { all: new Set(), busy: null, t: 0,
-  kick() { clearTimeout(Live.t); if (Live.busy) Live.busy.abort(); Live.t = setTimeout(Live.run, 0); },
+  // 구름판(학교 자기 Cloudflare): 웹소켓으로 '바뀌었다'는 신호만 받고 그때 묻는다. 웹소켓이 막힌 곳에서는 45초마다 묻는다(무료 요금제의 하루 요청 수 안에서)
+  ws: null, beat: 0,
+  sock() { const w = Live.ws; if (w && w.readyState < 2) return w.readyState === 1; if (document.hidden) return false;
+    const n = Live.ws = new WebSocket(location.origin.replace(/^http/, 'ws') + '/api/live'); n.onopen = () => { clearInterval(Live.beat); Live.beat = setInterval(() => { if (n.readyState === 1) n.send('p'); }, 50000); Live.kick(); };
+    n.onmessage = e => { if (e.data === 'c') setTimeout(Live.kick, Math.random() * 250); }; n.onclose = () => { if (Live.ws === n) { Live.ws = null; clearTimeout(Live.t); Live.t = setTimeout(Live.run, 5000 + Math.random() * 5000); } }; return false; },
+  kick() { clearTimeout(Live.t); if (Live.busy) { Live.busy.abort(); Live.busy = null; } /* 비워 두어야 도중에 부른 것이 취소되지 않는다 */ Live.t = setTimeout(Live.run, 0); },
   async run() {
-    if (!Live.all.size) return; const me = Live.busy = new AbortController(), asked = [...Live.all], hold = !PC.tunnel && !document.hidden; let wait = hold ? 0 : document.hidden ? 15000 : 4000;
+    if (!Live.all.size) return; const me = Live.busy = new AbortController(), asked = [...Live.all], hold = !PC.tunnel && !PC.cloud && !document.hidden; let wait = PC.cloud ? (Live.sock() ? 300000 : 45000) : hold ? 0 : document.hidden ? 15000 : 4000;
     try {
       const r = await fetch('/api/watch', { method: 'POST', signal: me.signal, body: JSON.stringify({ hold, p: asked.map(x => [x.path, x.rev]) }) }); if (!r.ok) throw new Error(r.status);
       for (const [i, rev, data] of (await r.json()).ch) { const x = asked[i]; if (!Live.all.has(x)) continue; x.rev = rev; x.up = true; x.emit('put', JSON.stringify({ path: '/', data })); }
