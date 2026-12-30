@@ -90,6 +90,15 @@ with sync_playwright() as p:
     t.reload(); t.wait_for_timeout(2000); check('교원 기기에도 고친 문', t.evaluate("state.floors.filter(f=>f.dr).length") == 2 and t.evaluate("drOn()") is False)
     a.click('#drReset'); a.wait_for_selector('#askDlg[open]'); a.click('#askOk'); a.wait_for_timeout(900); check('문 처음대로', a.evaluate("!state.floors[cur].dr") and a.locator('.drm.x').count() == nx)
     a.evaluate("$('drEditBtn').click()"); check('끄면 손잡이가 사라짐', a.locator('.drm').count() == 0)
+    # 10 교문 고치기(전체 배치): 끌기 → 놓기 → 이름·차량 → 지우기 → 처음대로, 돌린 각도에서도 손끝을 따라옴
+    a.evaluate("site=true;siteLv=null;rotDeg=70;tilt=.6;$('drEditBtn').click()"); a.wait_for_timeout(500); n0 = a.locator('.gate').count(); dots = a.locator('.gate circle')
+    x, y = mid(dots.nth(1)); r0 = a.evaluate('rotDeg'); a.mouse.move(x, y); a.mouse.down(); a.mouse.move(x + 20, y - 10, steps=3); a.mouse.move(x + 60, y - 30, steps=5); a.wait_for_timeout(100); x2, y2 = mid(dots.nth(1))
+    check('교문이 손끝을 따라옴', abs(x2 - x - 60) < 3 and abs(y2 - y + 30) < 3 and a.evaluate('rotDeg') == r0, (x2 - x, y2 - y)); a.mouse.up(); a.wait_for_timeout(900); check('옮긴 뒤 창이 안 뜸', not a.locator('#gtDlg[open]').count())
+    a.click('#drAdd'); x, y = mid(dots.nth(1)); a.mouse.click(x + 45, y + 5); a.wait_for_selector('#gtDlg[open]'); a.fill('#gt-n', '주차장 쪽문'); a.check('#gt-c'); a.click('#gtDlg button.primary'); a.wait_for_timeout(900)
+    if os.environ.get('SHOT'): a.screenshot(path=os.environ['SHOT'].replace('.png', '2.png'))
+    t.reload(); t.wait_for_timeout(2000); check('교원 화면에도 새 교문', '주차장 쪽문' in t.evaluate("site=true,render(),$('sGate')?.textContent||document.querySelector('#sGate').textContent") and t.locator('.gate').count() == n0 + 1 and t.evaluate('gtOn()') is False)
+    a.mouse.click(*mid(dots.nth(n0))); a.wait_for_selector('#gtDlg[open]'); a.click('#gtDel'); a.wait_for_selector('#askDlg[open]'); a.click('#askOk'); a.wait_for_timeout(900); check('교문 지우기', a.locator('.gate').count() == n0 and not a.locator('#gtDlg[open]').count())
+    a.click('#gtReset'); a.wait_for_selector('#askDlg[open]'); a.click('#askOk'); a.wait_for_timeout(900); check('교문 처음대로', a.evaluate('!state.gates')); a.evaluate("$('drEditBtn').click()")
     # 7 화면 오류 없음
     check('화면 오류(pageerror) 없음', not errs, errs[:3])
     b.close()
