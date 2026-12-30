@@ -346,6 +346,7 @@
   #plan.ccplace, #plan.ccplace .room { cursor:crosshair; }
   /* 문 고치기(사용자 요청 2026-12-29): 빨강 = 건물 출입구, 파랑 = 확인한 실 문, 빈 동그라미 = 어림으로 잡은 문 */
   .drm { cursor:move; touch-action:none; } .drm .h { fill:transparent; } .drm .d { stroke:#fff; stroke-width:.14; } .drm.x .d { fill:#d1242f; } .drm.r .d { fill:#1b4f9c; } .drm.g .d { fill:#fff; stroke:#1b4f9c; stroke-width:.16; stroke-dasharray:.3 .2; } #plan.ccplace .drm { pointer-events:none; }
+  #plan.gtedit .gate { cursor:move; } #plan.gtedit .gate circle { r:2.2px; stroke-width:.8; } #plan.gtedit.ccplace .room { cursor:crosshair; } #plan.gtedit.ccplace .gate { pointer-events:none; }
   #acTot button.dr { padding:3px 12px; border-radius:999px; font-size:12px; font-weight:700; } #acTot #drAdd { color:#fff; background:#1b4f9c; border-color:#1b4f9c; } #acTot #drAdd.on { background:#b4401a; border-color:#b4401a; } @media print { .drm { display:none; } }
   /* CCTV 목록(프로그램별): 도면 상자 오른쪽 안쪽에 겹쳐 띄운다(사용자 요청 2026-11-30) */
   #ccList { position:absolute; top:10px; right:10px; z-index:5; width:min(320px, calc(100% - 20px)); max-height:calc(100% - 20px); display:flex; flex-direction:column; background:var(--surface); border:1px solid var(--line); border-radius:12px; box-shadow:0 8px 28px rgba(22,33,46,.18); overflow:hidden; }
@@ -553,7 +554,7 @@
         <button id="openLog">변경 이력</button>
         <hr>
         <button id="ccEditBtn" title="켜면 CCTV 보기에서 CCTV를 놓고·옮기고·돌리고·지울 수 있습니다">📹 CCTV 수정하기: 끔</button>
-        <button id="drEditBtn" title="켜면 소방·안전 보기에서 건물 출입구와 실 문을 놓고·옮기고·지울 수 있습니다">🚪 문 수정하기: 끔</button>
+        <button id="drEditBtn" title="켜면 전체 배치에서는 교문을, 건물·층의 소방·안전 보기에서는 건물 출입구와 실 문을 놓고·옮기고·지울 수 있습니다">🚪 문 수정하기: 끔</button>
         <hr>
         <button id="pushBtn" title="새 보수요청이 올라오면 이 기기(휴대폰·PC)에 알림이 뜹니다. 아이폰은 홈 화면에 추가한 배치도에서만 됩니다">🔔 이 기기 알림 받기: 끔</button>
         <button id="pushTest" hidden>알림 시험 보내기</button>
@@ -675,6 +676,13 @@
   </div>
   <p class="hint cc-tip">도면에서 카메라 점을 끌면 옮겨지고, 부채꼴 끝의 ○를 끌면 방향과 거리가 바뀝니다.</p>
   <div class="acts"><button type="button" id="ccDel" class="danger">삭제</button><button type="button" id="ccMv">위치 옮기기</button><button value="close" class="primary">닫기</button></div>
+</form></dialog>
+<dialog id="gtDlg"><form method="dialog">
+  <h2>🚪 교문</h2>
+  <div class="f"><label for="gt-n">이름</label><input id="gt-n" autocomplete="off" maxlength="30" placeholder="예: 정문, 후문"></div>
+  <label style="display:flex;gap:8px;align-items:center;margin:12px 0"><input type="checkbox" id="gt-c"> 🚗 차량이 들어올 수 있음</label>
+  <p class="hint cc-tip">배치도에서 빨간 점을 끌면 옮겨집니다.</p>
+  <div class="acts"><button type="button" id="gtDel" class="danger">삭제</button><button value="close" class="primary">닫기</button></div>
 </form></dialog>
 <dialog id="itDlg"><form method="dialog">
   <h2><span id="itTitle">물품 추가</span> <small id="itWhere" class="hint"></small></h2>
@@ -1188,7 +1196,7 @@ function poseSite() {
   const svg = $('plan'), S = tilt, V = Math.sqrt(1 - S * S) / 0.866, T = 1.2 * V, gap = +$('gapR').value * V, C = SITE_C;
   const th = rotDeg * Math.PI / 180, co = Math.cos(th), si = Math.sin(th), mx = `matrix(1 0 0 ${S} 0 0) rotate(${rotDeg.toFixed(2)} ${C[0]} ${C[1]})`;
   const turn = (M, x, y) => { const sx = M[0] * x + M[2] * y + M[4] - C[0], sy = M[1] * x + M[3] * y + M[5] - C[1]; return [C[0] + sx * co - sy * si, C[1] + sx * si + sy * co]; };
-  let R = 0, lo = 0, hi = 0; const labOf = {}, fs = [];   // R = 대지 가운데에서 가장 먼 모서리까지. 보이는 범위를 이 원으로 잡으면 돌려도 도면이 출렁이지 않는다.
+  let R = gtDrag ? gtDrag.R || 0 : 0, lo = 0, hi = 0; const labOf = {}, fs = [];   // R = 대지 가운데에서 가장 먼 모서리까지. 보이는 범위를 이 원으로 잡으면 돌려도 도면이 출렁이지 않는다.
   for (const el of svg.querySelectorAll('.sf')) {
     const b = el.dataset.b, L = +el.dataset.l, [x0, y0, w, hh] = el.dataset.bb.split(' ').map(Number), M = SITE[b], oy = -L * gap, ms = `${mx} matrix(${M.join(' ')})`, k = el.children;
     for (let i = 0; i < 4; i++) k[i].setAttribute('transform', `translate(0 ${(oy + (4 - i) * T / 4).toFixed(2)}) ${ms}`);
@@ -1208,10 +1216,10 @@ function poseSite() {
   });
   { const gl = svg.querySelector('#sGate'), ov = svg.querySelector('#sOver');   // 1층만 볼 때는 교문 이름을 맨 위에(건물에 가리지 않게), 그 밖에는 바닥 겹(건물 뒤면 가려짐) — 사용자 요청 2026-11-30
     // 전체 층을 볼 때는 1층 건물들 바로 위·2층 아래에 끼운다(1층 건물에는 가리지 않고, 위층 건물에는 가려진다 — 사용자 요청 2026-11-30)
-    if (gl && ov) { if (siteLv === '1층') { if (gl !== svg.lastElementChild) svg.append(gl); }
+    if (gl && ov) { if (siteLv === '1층' || gtOn()) { if (gl !== svg.lastElementChild) svg.append(gl); }
       else { const up = [...ov.children].find(el => el !== gl && +el.dataset.l > 0) || null; if (gl.parentNode !== ov || gl.nextElementSibling !== up) ov.insertBefore(gl, up); } } }
-  svg.querySelectorAll('#sGate .gate').forEach((g, i) => {   // 교문도 바닥 높이(운동장 바로 위 겹). 건물 앞뒤에 따라 가려진다(사용자 요청 2026-11-30). 점 위에 이름
-    const [sx, sy] = turn([1, 0, 0, 1, 0, 0], -GATES[i][1], -GATES[i][2]), y = S * sy + T; R = Math.max(R, Math.hypot(sx - C[0], sy - C[1]) + 6);
+  const GT = gatesOf(); svg.querySelectorAll('#sGate .gate').forEach((g, i) => {   // 교문도 바닥 높이(운동장 바로 위 겹). 건물 앞뒤에 따라 가려진다(사용자 요청 2026-11-30). 점 위에 이름
+    const [sx, sy] = turn([1, 0, 0, 1, 0, 0], -GT[i][1], -GT[i][2]), y = S * sy + T; if (!gtDrag) R = Math.max(R, Math.hypot(sx - C[0], sy - C[1]) + 6); /* 끄는 동안에는 보이는 범위를 늘리지 않는다 */
     g.children[1].setAttribute('cx', sx.toFixed(2)); g.children[1].setAttribute('cy', y.toFixed(2)); g.children[2].setAttribute('x', sx.toFixed(2)); g.children[2].setAttribute('y', (y - 2.6).toFixed(2));
     if (g.children[3]) { g.children[3].setAttribute('x', sx.toFixed(2)); g.children[3].setAttribute('y', (y + 4.6).toFixed(2)); }   // 차량 진입 표시는 점 아래
   });
@@ -1240,7 +1248,7 @@ function renderPlan() {
     // transform과 순서만 바꿔서 잡는다 — 끌어서 돌릴 때 도면을 다시 만들지 않아야 부드럽다.
     const lv = lvOf, its = ds.filter(d => SITE[state.floors[d.i].bld] && (siteLv == null || state.floors[d.i].name === siteLv));
     const one = d => { const fl = state.floors[d.i]; return `<g class="sf${school(fl.bld) === 'ms' ? ' ms' : ''}" data-b="${esc(fl.bld)}" data-l="${lv(fl.name)}" data-bb="${[d.x0, d.y0, d.w, d.h].join(' ')}">${`<g class="slab">${d.sil}</g>`.repeat(4)}<g class="top">${d.html}</g></g>`; };
-    h_ = `<g id="sUnder">${its.filter(d => lv(state.floors[d.i].name) < 0).map(one).join('')}</g><g id="sGround">${GROUND.map(([name]) => `<polygon class="ground"/><text class="gnd" font-size="3">${esc(name)}</text>`).join('')}</g><g id="sGate">${GATES.map(([name, , , car]) => `<g class="gate${car ? ' car' : ''}"><title>${esc(name)}${car ? ' — 차량 진입 가능' : ''}</title><circle r="1.6"/><text font-size="3.2">${esc(name)}</text>${car ? '<text class="carl" font-size="2.6">🚗 차량 진입</text>' : ''}</g>`).join('')}</g>`
+    h_ = `<g id="sUnder">${its.filter(d => lv(state.floors[d.i].name) < 0).map(one).join('')}</g><g id="sGround">${GROUND.map(([name]) => `<polygon class="ground"/><text class="gnd" font-size="3">${esc(name)}</text>`).join('')}</g><g id="sGate">${gatesOf().map(([name, , , car]) => `<g class="gate${car ? ' car' : ''}"><title>${esc(name)}${car ? ' — 차량 진입 가능' : ''}</title><circle r="1.6"/><text font-size="3.2">${esc(name)}</text>${car ? '<text class="carl" font-size="2.6">🚗 차량 진입</text>' : ''}</g>`).join('')}</g>`
       + `<g id="sOver">${its.filter(d => lv(state.floors[d.i].name) >= 0).map(one).join('')}</g><g id="sLab">${Object.keys(SITE).filter(b => !SCHOOL.hide.includes(b)).map(b => `<text class="flr${school(b) === 'ms' ? ' ms' : ''}" data-b="${esc(b)}" font-size="4">${esc(b)}</text>`).join('')}</g>`;
     siteCams = view === 'cctv' && !ro() ? (state.cctv || []).filter(c => SITE[c.b] && (siteLv == null || c.f === siteLv) && ccOutside(c)) : [];
     // 촬영 범위(땅 위 부채꼴·카메라에서 내려오는 면)는 땅 바로 위 겹에 그려 건물이 앞을 가리게 한다 → 범위가 건물을 덮지 않는다(사용자 요청 2026-11-30). 카메라 점·이름만 맨 위에
@@ -1276,7 +1284,7 @@ function renderPlan() {
   $('tchNameBtn').textContent = `✏️ 교원 실 이름 수정: ${state.tchName ? '켬' : '끔'}`; $('tchNameBtn').classList.toggle('on', !!state.tchName);
   $('drEditBtn').textContent = `🚪 문 수정하기: ${drEdit ? '켬' : '끔'}`; $('drEditBtn').classList.toggle('on', drEdit);
   renderCcList(); $('ccEditBtn').textContent = `📹 CCTV 수정하기: ${ccEdit ? '켬' : '끔'}`; $('ccEditBtn').classList.toggle('on', ccEdit);
-  const svg = $('plan'); svg.classList.toggle('ccedit', view === 'cctv' && ccEdit && !site); svg.classList.toggle('ccplace', view === 'cctv' && !site && !!(ccPlace || ccMoving) || drOn() && drPlace); svg.setAttribute('viewBox', `${x0} ${(y0 - padY).toFixed(2)} ${w} ${(h + 2.4 + 2 * padY).toFixed(2)}`); fitPlan(); svg.classList.toggle('site', site); svg.innerHTML = h_; if (site) poseSite();
+  const svg = $('plan'); svg.classList.toggle('ccedit', view === 'cctv' && ccEdit && !site); svg.classList.toggle('ccplace', view === 'cctv' && !site && !!(ccPlace || ccMoving) || (drOn() || gtOn()) && drPlace); svg.classList.toggle('gtedit', gtOn()); svg.setAttribute('viewBox', `${x0} ${(y0 - padY).toFixed(2)} ${w} ${(h + 2.4 + 2 * padY).toFixed(2)}`); fitPlan(); svg.classList.toggle('site', site); svg.innerHTML = h_; if (site) poseSite();
 }
 function findSel() { const f = state.floors[cur]; return sel && roomsOf(f).find(r => r.key === sel); }
 function renderPanel() {
@@ -2383,6 +2391,7 @@ function zoomFloor(fi, k) {
 }
 $('plan').ondblclick = e => { const fi = e.target.dataset.f; if (site && fi != null && lastTap !== null) siteEnter(+fi, e.target.dataset.k || ''); };
 $('plan').onclick = e => {
+  if (gtOn() && gtClick(e)) return;
   if (site) {          // 전체 배치: 실을 누르면 그 실이 선택된다(전체 배치에 그대로 머문다 — 사용자 요청 2026-11-27). 그 건물로 들어가려면 두 번 누른다.
     const fi = e.target.dataset.f, k = e.target.dataset.k; if (dragged || fi == null) return;
     // 두 번 누르기는 여기서 직접 잡는다: 첫 번째 누름에서 실을 고르며 도면을 다시 그리면 브라우저의 dblclick이 사라지기 때문(휴대폰 두 번 톡도 같음)
@@ -2851,10 +2860,10 @@ async function drDel(h) {
   cur = fi; log(`${DR_NAME[t]} 삭제`); save(); render();
 }
 function drPills(shown) {
-  if (!drEdit || ro()) return ''; if (site) return '<b class="pcc">문 수정은 건물·층에서</b>';
+  if (!drEdit || ro()) return ''; if (site) return `<button type="button" class="dr${drPlace ? ' on' : ''}" id="drAdd">${drPlace ? '교문 자리를 누르세요 · 취소' : '＋ 교문 놓기'}</button>${state.gates ? '<button type="button" class="dr" id="gtReset" title="고친 교문을 처음 도면대로 되돌립니다">교문 처음대로</button>' : ''}`;
   return `<button type="button" class="dr${drPlace ? ' on' : ''}" id="drAdd">${drPlace ? '벽을 누르세요 · 취소' : '＋ 문 놓기'}</button>` + (shown.some(([f]) => f.dr) ? '<button type="button" class="dr" id="drReset" title="보이는 층의 문을 처음 도면대로 되돌립니다">문 처음대로</button>' : '');
 }
-$('drEditBtn').onclick = () => { if (ro()) return; drEdit = !drEdit; drPlace = false; if (drEdit) { view = 'fire'; if (site) site = false; } $('setMenu').open = false; render(); if (drEdit) autoZoom(); };
+$('drEditBtn').onclick = () => { if (ro()) return; drEdit = !drEdit; drPlace = false; if (drEdit) view = 'fire'; $('setMenu').open = false; render(); };   // 전체 배치에서 켜면 교문, 건물·층에서는 출입구와 실 문
 $('acTot').addEventListener('click', async e => {
   if (e.target.closest('#drAdd')) { drPlace = !drPlace; return render(); }
   if (e.target.closest('#drReset') && await ask('보이는 층에서 고친 문을 모두 지우고 처음 도면대로 되돌립니다. 계속할까요?', { danger: true })) { const b = state.floors[cur].bld; state.floors.forEach((f, i) => { if (allView ? f.bld === b : i === cur) delete f.dr; }); log('문 처음대로'); save(); render(); }
@@ -2872,6 +2881,26 @@ addEventListener('pointermove', e => { const d = drDrag; if (!d || !d.moved && M
 addEventListener('pointerup', () => { const d = drDrag; if (!d) return; drDrag = null; drDragged = true; setTimeout(() => { drDragged = false; }, 50);
   if (!d.moved) return drDel(d.el); render(); drDone(d.fi, d.old, d.now === d.t ? 'r' : d.now, `${DR_NAME[d.now]} 위치 옮김`); });
 addEventListener('pointercancel', () => { const d = drDrag; if (!d) return; drDrag = null; if (d.moved) { if (d.old) state.floors[d.fi].dr = d.old; else delete state.floors[d.fi].dr; render(); } });
+// ── 교문 고치기(사용자 요청 2026-12-30): 문 수정하기를 켜고 전체 배치에서 놓고·끌고·눌러 고친다. state.gates = [[이름, x, y, 차량]] — GATES와 같은 틀, 없으면 GATES ──
+let gtDrag = null, gtAt = -1;
+const gatesOf = () => state.gates || GATES, gtOn = () => drEdit && site && !ro(), gtOwn = () => state.gates ||= GATES.map(g => [...g]);
+const gtLog = t => { log(t); state.log[0].w = '교문'; };
+function gtPoint(e) {   // 화면 자리 → 땅 위 좌표(poseSite의 turn을 거꾸로)
+  const q = new DOMPoint(e.clientX, e.clientY).matrixTransform($('plan').getScreenCTM().inverse()), S = tilt, T = 1.2 * Math.sqrt(1 - S * S) / 0.866, C = SITE_C, th = rotDeg * Math.PI / 180, co = Math.cos(th), si = Math.sin(th), dx = q.x - C[0], dy = (q.y - T) / S - C[1];
+  return [-(C[0] + dx * co + dy * si), -(C[1] - dx * si + dy * co)].map(v => +v.toFixed(1)); }
+function gtNear(e) { let b = null; $('plan').querySelectorAll('#sGate .gate').forEach((g, i) => { const r = g.querySelector('circle').getBoundingClientRect(), d = g.contains(e.target) ? 0 : Math.hypot(r.left + r.width / 2 - e.clientX, r.top + r.height / 2 - e.clientY); if (d < 16 && (!b || d < b.d)) b = { i, d }; }); return b ? b.i : -1; }
+function gtClick(e) { if (drDragged) return true; if (!drPlace) return false; applyRemote(); gtOwn().push(['교문', ...gtPoint(e), 0]); drPlace = false; gtLog('교문 추가'); save(); render(); gtOpen(state.gates.length - 1, true); return true; }
+function gtOpen(i, fresh) { const g = gatesOf()[i]; if (!g) return; gtAt = i; $('gt-n').value = fresh ? '' : g[0]; $('gt-c').checked = !!g[3]; $('gtDlg').returnValue = ''; $('gtDlg').showModal(); $('gt-n').focus(); }
+$('gtDlg').onclose = () => { const i = gtAt; gtAt = -1; const g = gatesOf()[i]; if (!g || $('gtDlg').returnValue === 'del') return; const n = $('gt-n').value.trim() || g[0], c = $('gt-c').checked ? 1 : 0; if (n === g[0] && c === (g[3] || 0)) return;
+  Object.assign(gtOwn()[i], { 0: n, 3: c }); gtLog(`${n} 고침`); save(); render(); };
+$('gtDel').onclick = async () => { const i = gtAt, g = gatesOf()[i]; if (!g || !await ask(`「${g[0]}」을(를) 배치도에서 지울까요?`, { danger: true })) return; const k = gatesOf().findIndex(x => x[0] === g[0] && x[1] === g[1] && x[2] === g[2]); $('gtDlg').close('del'); if (k < 0) return; gtOwn().splice(k, 1); gtLog(`${g[0]} 지움`); save(); render(); };
+$('acTot').addEventListener('click', async e => { if (e.target.closest('#gtReset') && await ask('고친 교문을 모두 처음 도면대로 되돌립니다. 계속할까요?', { danger: true, ok: '되돌리기' })) { delete state.gates; gtLog('교문 처음대로'); save(); render(); } });
+$('plan').addEventListener('pointerdown', e => { if (!gtOn() || drPlace || e.button > 0) return; const i = gtNear(e); if (i < 0) return; e.preventDefault(); e.stopImmediatePropagation(); const g = gatesOf()[i], p = gtPoint(e), vb = $('plan').viewBox.baseVal;
+  gtDrag = { i, x0: e.clientX, y0: e.clientY, d: [g[1] - p[0], g[2] - p[1]], R: (vb.width - 8) / 2, old: state.gates && JSON.stringify(state.gates), moved: false }; }, true);
+addEventListener('pointermove', e => { const d = gtDrag; if (!d || !d.moved && Math.hypot(e.clientX - d.x0, e.clientY - d.y0) < 4) return; e.preventDefault(); d.moved = true; const p = gtPoint(e), g = gtOwn()[d.i]; if (!g) return; g[1] = +(p[0] + d.d[0]).toFixed(1); g[2] = +(p[1] + d.d[1]).toFixed(1);
+  if (!drRaf) drRaf = requestAnimationFrame(() => { drRaf = 0; if (site) poseSite(); }); }, { passive: false });
+addEventListener('pointerup', () => { const d = gtDrag; if (!d) return; gtDrag = null; drDragged = true; setTimeout(() => { drDragged = false; }, 50); if (!d.moved) return gtOpen(d.i); gtLog(`${gatesOf()[d.i]?.[0] || '교문'} 위치 옮김`); save(); render(); });
+addEventListener('pointercancel', () => { const d = gtDrag; if (!d) return; gtDrag = null; if (d.moved) { if (d.old) state.gates = JSON.parse(d.old); else delete state.gates; render(); } });
 // 물품 추가 창(사용자 요청 2026-11-30: 팝업으로, 조달코드는 비워도 됨)
 let itFor = '';
 $('it-n').onchange = () => { const v = $('it-n').value.trim(), hit = v && state.items.find(it => it.n === v && it.c); if (hit && !$('it-c').value.trim()) $('it-c').value = hit.c; };   // 대장에 있는 이름이면 그 조달코드를 채워 준다

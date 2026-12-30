@@ -3,7 +3,7 @@
 // 비밀 값: SETUP_KEY(처음 열 때 한 번 묻는 설치 암호), ANTHROPIC_API_KEY(선택: 평면도를 자기 Claude API로 읽을 때)
 import { DurableObject } from 'cloudflare:workers';
 import { SCHEMA, ask, tidy, MODEL } from './plan.js';
-const VERSION = '0.3-시험';
+const VERSION = '0.3.1-시험';
 const RELAY = 'https://namje.pages.dev/api/plan', MB = 1024 * 1024, CHUNK = MB;
 const HEAD = { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' };
 const json = (o, s = 200) => new Response(typeof o === 'string' ? o : JSON.stringify(o), { status: s, headers: HEAD }), fail = (s, m) => json({ error: m }, s);
